@@ -216,3 +216,15 @@ tool/moodleload:setuptests (manager archetype) :
   username. Returns created, updated and the rows in error.
 Upgrade needed.
 
+4.5.010 - 2026-10-22
+app_moodleload_restore_course : the category is optional (categoryid 0 or absent) and defaults to the category of the
+load tests (recorded at install, or found by its name in the site language).
+app_moodleload_bulk_create_install_users : enrolment columns, for n from 1 to 4 :
+- enrol<n> : enrolment method (must be installed and enabled on the site) ;
+- enrolcourse<n> : course shortname ;
+- role<n> : role shortname (required with enrol<n>) ;
+- groupname<n> : group of the course, created when it does not exist (optional).
+The user is enrolled in each course with the role, and added to the group. When the course has no enabled instance of
+the method, a default instance is added. A failing enrolment is reported with its line and does not stop the others ;
+the user of the row is still created or updated. The result gives the number of enrolments made (enrolled).
+

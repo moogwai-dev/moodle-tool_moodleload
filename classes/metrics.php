@@ -69,7 +69,7 @@ class metrics {
 
     /**
      * Collect all available metrics and return them as a plain object.
-     *
+     * @param bool $includeloopback if true add network stats through the loopback interface (127.0.0.1)
      * @return \stdClass  Keys: cpu_percent, memory, load_avg, processes,
      *                    network, timestamp.
      *                    Any key may be null if the data could not be read.

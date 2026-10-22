@@ -49,6 +49,9 @@ class setup_api extends external_api {
     /** @var string[] Columns the users CSV file must contain. */
     const REQUIRED_COLUMNS = ['username', 'firstname', 'lastname', 'email'];
 
+    /** @var int Number of enrolment slots (enrol1..enrol4) of the users CSV file. */
+    const ENROL_SLOTS = 4;
+
     // Commit.
     /**
      * Describes the parameters of commit().
@@ -133,7 +136,12 @@ class setup_api extends external_api {
     public static function restore_course_parameters(): external_function_parameters {
         return new external_function_parameters([
             'storedfileid' => new external_value(PARAM_INT, 'Id of the committed course backup (purpose testcourse).'),
-            'categoryid' => new external_value(PARAM_INT, 'Id of the category receiving the course.'),
+            'categoryid' => new external_value(
+                PARAM_INT,
+                'Id of the category receiving the course. 0 : the category of the load tests.',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
@@ -142,11 +150,13 @@ class setup_api extends external_api {
      * so that the test material is updated.
      *
      * @param int $storedfileid id of the committed backup.
-     * @param int $categoryid id of the target category.
+     * @param int $categoryid id of the target category, 0 for the category of the load tests.
      * @return array the restored course.
      */
-    public static function restore_course(int $storedfileid, int $categoryid): array {
-        global $DB, $USER;
+    public static function restore_course(int $storedfileid, int $categoryid = 0): array {
+        global $CFG, $DB, $USER;
+        require_once($CFG->dirroot.'/course/lib.php');
+        require_once($CFG->dirroot.'/backup/util/includes/restore_includes.php');
 
         $params = self::validate_parameters(self::restore_course_parameters(), [
             'storedfileid' => $storedfileid,
@@ -157,7 +167,7 @@ class setup_api extends external_api {
         require_capability(self::CAPABILITY, $context);
 
         $file = self::get_committed_file($params['storedfileid'], 'testcourse');
-        $category = \core_course_category::get($params['categoryid']);
+        $category = \core_course_category::get($params['categoryid'] ?: self::get_test_category_id());
         require_capability('moodle/course:create', $category->get_context());
         require_capability('moodle/restore:restorecourse', $category->get_context());
 
@@ -227,12 +237,17 @@ class setup_api extends external_api {
 
     /**
      * Creates or updates the users listed in a committed CSV file. Users are matched on their username.
-     * A failing row is reported and does not stop the others.
+     * Then, for each slot 1 to 4, a row can enrol the user : enrol<n> (enrolment method, installed and enabled),
+     * enrolcourse<n> (course shortname), role<n> (role shortname) and groupname<n> (group, created when missing).
+     * A failing user or enrolment is reported and does not stop the other rows.
      *
      * @param int $storedfileid id of the committed CSV file.
-     * @return array counts of created and updated users, and the rows in error.
+     * @return array counts of created, updated and enrolled, and the rows in error.
      */
     public static function bulk_create_install_users(int $storedfileid): array {
+        global $CFG;
+        require_once($CFG->libdir.'/enrollib.php');
+
         $params = self::validate_parameters(self::bulk_create_install_users_parameters(), [
             'storedfileid' => $storedfileid,
         ]);
@@ -243,13 +258,26 @@ class setup_api extends external_api {
         $file = self::get_committed_file($params['storedfileid'], 'testusers');
         $rows = self::parse_csv($file->get_content());
 
-        $result = ['created' => 0, 'updated' => 0, 'errors' => []];
+        $result = ['created' => 0, 'updated' => 0, 'enrolled' => 0, 'errors' => []];
         foreach ($rows as $line => $row) {
             try {
-                $action = self::save_user($row);
-                $result[$action]++;
+                $saved = self::save_user($row);
+                $result[$saved->action]++;
             } catch (\moodle_exception $ex) {
                 $result['errors'][] = ['line' => $line, 'message' => $ex->getMessage()];
+                continue;
+            }
+
+            for ($slot = 1; $slot <= self::ENROL_SLOTS; $slot++) {
+                if (trim($row['enrol'.$slot] ?? '') === '') {
+                    continue;
+                }
+                try {
+                    self::enrol_slot((int)$saved->userid, $row, $slot);
+                    $result['enrolled']++;
+                } catch (\moodle_exception $ex) {
+                    $result['errors'][] = ['line' => $line, 'message' => $ex->getMessage()];
+                }
             }
         }
         return $result;
@@ -263,6 +291,7 @@ class setup_api extends external_api {
         return new external_single_structure([
             'created' => new external_value(PARAM_INT, 'Number of created users.'),
             'updated' => new external_value(PARAM_INT, 'Number of updated users.'),
+            'enrolled' => new external_value(PARAM_INT, 'Number of enrolments made.'),
             'errors' => new external_multiple_structure(
                 new external_single_structure([
                     'line' => new external_value(PARAM_INT, 'Line of the file.'),
@@ -373,9 +402,9 @@ class setup_api extends external_api {
      * Creates the user of a row, or updates it when the username already exists.
      *
      * @param array $row the row of the CSV file.
-     * @return string 'created' or 'updated'.
+     * @return \stdClass the action ('created' or 'updated') and the user id.
      */
-    protected static function save_user(array $row): string {
+    protected static function save_user(array $row): \stdClass {
         global $CFG, $DB;
 
         $username = \core_text::strtolower($row['username']);
@@ -406,14 +435,124 @@ class setup_api extends external_api {
                 $user->password = $password;
             }
             user_update_user($user, $password !== '', false);
-            return 'updated';
+            return (object)['action' => 'updated', 'userid' => (int)$existing->id];
         }
 
         if (empty($user->firstname) || empty($user->lastname)) {
             throw new \moodle_exception('setuprowerror', 'tool_moodleload', '', $username);
         }
         $user->password = ($password !== '') ? $password : generate_password(20);
-        user_create_user($user, true, false);
-        return 'created';
+        $userid = user_create_user($user, true, false);
+        return (object)['action' => 'created', 'userid' => (int)$userid];
+    }
+
+    /**
+     * Enrols the user in the course of a slot, with the role of the slot, and adds it to the group of the slot.
+     *
+     * @param int $userid the user to enrol.
+     * @param array $row the row of the CSV file.
+     * @param int $slot the slot number (1 to ENROL_SLOTS).
+     */
+    protected static function enrol_slot(int $userid, array $row, int $slot): void {
+        global $DB;
+
+        $enrolname = strtolower(trim($row['enrol'.$slot]));
+        $plugin = enrol_get_plugin($enrolname);
+        if (!$plugin || !enrol_is_enabled($enrolname)) {
+            throw new \moodle_exception('setupenrolmethod', 'tool_moodleload', '', $enrolname);
+        }
+
+        $shortname = trim($row['enrolcourse'.$slot] ?? '');
+        $course = ($shortname !== '') ? $DB->get_record('course', ['shortname' => $shortname]) : false;
+        if (!$course || (int)$course->id === SITEID) {
+            throw new \moodle_exception('setupcoursenotfound', 'tool_moodleload', '', $shortname);
+        }
+
+        $rolename = trim($row['role'.$slot] ?? '');
+        if ($rolename === '') {
+            throw new \moodle_exception('setupenrolnorole', 'tool_moodleload');
+        }
+        $role = $DB->get_record('role', ['shortname' => $rolename]);
+        if (!$role) {
+            throw new \moodle_exception('setuprolenotfound', 'tool_moodleload', '', $rolename);
+        }
+
+        $instance = self::get_enrol_instance($plugin, $course, $enrolname);
+        $plugin->enrol_user($instance, $userid, (int)$role->id);
+
+        $groupname = trim($row['groupname'.$slot] ?? '');
+        if ($groupname !== '') {
+            groups_add_member(self::get_or_create_group((int)$course->id, $groupname), $userid);
+        }
+    }
+
+    /**
+     * Gets the enabled instance of an enrolment method in a course, adding a default one when the course has none.
+     *
+     * @param \enrol_plugin $plugin the enrolment method.
+     * @param \stdClass $course the course.
+     * @param string $enrolname the name of the method.
+     * @return \stdClass the enrolment instance.
+     */
+    protected static function get_enrol_instance(\enrol_plugin $plugin, \stdClass $course, string $enrolname): \stdClass {
+        global $DB;
+
+        $conditions = ['courseid' => $course->id, 'enrol' => $enrolname, 'status' => ENROL_INSTANCE_ENABLED];
+        $instances = $DB->get_records('enrol', $conditions, 'sortorder, id', '*', 0, 1);
+        if (!$instances) {
+            if (!$plugin->can_add_instance($course->id)) {
+                throw new \moodle_exception('setupenrolinstance', 'tool_moodleload', '', $enrolname);
+            }
+            $plugin->add_default_instance($course);
+            $instances = $DB->get_records('enrol', $conditions, 'sortorder, id', '*', 0, 1);
+            if (!$instances) {
+                throw new \moodle_exception('setupenrolinstance', 'tool_moodleload', '', $enrolname);
+            }
+        }
+        return reset($instances);
+    }
+
+    /**
+     * Gets the id of a group of a course, creating the group when it does not exist.
+     *
+     * @param int $courseid the course.
+     * @param string $name the group name.
+     * @return int the group id.
+     */
+    protected static function get_or_create_group(int $courseid, string $name): int {
+        global $CFG;
+        require_once($CFG->dirroot.'/group/lib.php');
+
+        $groupid = groups_get_group_by_name($courseid, $name);
+        if ($groupid) {
+            return (int)$groupid;
+        }
+        return (int)groups_create_group((object)[
+            'courseid' => $courseid,
+            'name' => $name,
+            'description' => '',
+            'descriptionformat' => FORMAT_HTML,
+        ]);
+    }
+
+    /**
+     * Gets the id of the category of the load tests : the one recorded at install, or the top level category
+     * carrying the name of the load tests in the site language.
+     *
+     * @return int the category id.
+     */
+    protected static function get_test_category_id(): int {
+        global $CFG, $DB;
+
+        $categoryid = (int)get_config('tool_moodleload', 'provisionedcategoryid');
+        if ($categoryid && $DB->record_exists('course_categories', ['id' => $categoryid])) {
+            return $categoryid;
+        }
+        $name = get_string('moodleloadcategoryname', 'tool_moodleload', null, $CFG->lang);
+        $category = $DB->get_record('course_categories', ['name' => $name, 'parent' => 0]);
+        if (!$category) {
+            throw new \moodle_exception('setupnocategory', 'tool_moodleload');
+        }
+        return (int)$category->id;
     }
 }

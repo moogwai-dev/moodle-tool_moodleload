@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/* eslint camelcase: "off" */
+
 /**
  * Live refresh of the host metrics dashboard.
  *
@@ -130,7 +132,7 @@ export const buildContext = (data) => {
     }
 
     const rows = (data.network || []).map((stats) => ({
-        interface: stats.interface,
+        'interface': stats.interface,
         rxrate: formatRate(stats.rx_bps),
         txrate: formatRate(stats.tx_bps),
         rxtotal: formatBytes(stats.rx_bytes),
