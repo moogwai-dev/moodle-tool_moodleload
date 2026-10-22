@@ -1,2 +1,218 @@
-# moodle-tool_moodleload
-A plugin to work with moodleload.moogwai.org, a load test service for moodle
+# Moodle Load Monitor (`tool_moodleload`)
+
+A Moodle admin tool that exposes a **web-service endpoint** for collecting
+real-time host system metrics — CPU usage, memory, and load averages — from
+the server running your Moodle instance.
+
+Designed to work alongside the **Moogwai** load-testing platform so that
+during a test run you can correlate HTTP response-time measurements with the
+actual resource consumption of the target server.
+
+---
+
+## Features
+
+| Metric | Source | Notes |
+|---|---|---|
+| CPU usage (%) | `/proc/stat` delta | Two-snapshot delta via MUC; `-1` on first call |
+| Memory total / available / used | `/proc/meminfo` | Bytes; `-1` if unreadable |
+| Load averages (1 / 5 / 15 min) | `sys_getloadavg()` | `null` on Windows |
+
+---
+
+## Requirements
+
+* Moodle **4.3** or later (MATURITY_ALPHA; tested against 4.5)
+* PHP 8.1+ (uses named arguments, `str_starts_with`, and `match`)
+* Linux host with a readable `/proc` filesystem for CPU & memory metrics
+* Web services **enabled** in Moodle (Site admin → Advanced features)
+* REST or equivalent web-service protocol enabled
+
+---
+
+## Installation
+
+1. Copy the `moodleload` directory into `<moodle_root>/admin/tool/`.
+2. Visit **Site administration → Notifications** to run the upgrade script.
+3. Enable web services if not already done:
+   *Site admin → Advanced features → Enable web services*.
+4. Enable the REST protocol:
+   *Site admin → Server → Web services → Manage protocols → REST → Enable*.
+5. Create a dedicated Moodle user for the monitoring token (e.g. `moodleload_ws`).
+6. Assign the **Moodle Load Monitor** service to that user and generate a token:
+   *Site admin → Server → Web services → Manage tokens → Add*.
+7. Grant the user the `tool/moodleload:readmetrics` capability in the **system** context.
+
+---
+
+## Calling the endpoint
+
+```
+GET /webservice/rest/server.php
+  ?wstoken=<TOKEN>
+  &wsfunction=tool_moodleload_get_metrics
+  &moodlewsrestformat=json
+```
+
+### Sample response
+
+```json
+{
+  "timestamp": 1727600000,
+  "cpu_percent": 14.73,
+  "memory": {
+    "total":        16777216000,
+    "available":     9663676416,
+    "used":          7113539584,
+    "used_percent":  42.40
+  },
+  "load_avg": {
+    "avg1":  0.85,
+    "avg5":  1.02,
+    "avg15": 0.97
+  },
+  "error": ""
+}
+```
+
+> **Note:** `cpu_percent` is `-1` on the very first call because the CPU delta
+> requires two snapshots.  Call the endpoint twice (at least ~5 s apart) to
+> get a meaningful reading.
+
+---
+
+## Capability
+
+| Capability | Default | Description |
+|---|---|---|
+| `tool/moodleload:readmetrics` | Manager | Required to call the web-service function |
+
+---
+
+## Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| `tool_moodleload/cache_ttl` | 5 s | How long the CPU snapshot is kept in MUC |
+| `tool_moodleload/frontendurl` | (empty) | Base URL of the MoodleLoad front end |
+| `tool_moodleload/token` | (empty) | Web service token given by MoodleLoad |
+| `tool_moodleload/timeout` | 10 s | Request timeout towards the front end |
+| `tool_moodleload/httpauthuser` | (empty) | Optional HTTP authentication user of the front end (none sent when empty) |
+| `tool_moodleload/httpauthpassword` | (empty) | Optional HTTP authentication password |
+| `tool_moodleload/httpauthmethod` | basic | HTTP authentication scheme : basic, digest or any (negotiated) |
+
+---
+
+## License
+
+GNU General Public License v3.0 — see [COPYING](https://www.gnu.org/licenses/gpl-3.0.html).
+
+Copyright © 2026 Valery Fremaux <valery.fremaux@gmail.com>
+
+---
+
+## Engine status view
+
+`view.php` (Site administration > Development > MoodleLoad load tester: engine and injectors status) shows the state of a
+MoodleLoad engine and its injectors, read from the MoodleLoad front end through the web service
+`app_moodleload_get_engine_status` (REST, POST, token in the body). The view is reserved to site administrators.
+
+Set the front URL and the token in the plugin settings (`tool_moodleload/frontendurl`, `tool_moodleload/token`,
+`tool_moodleload/timeout`). If the front is on an internal network, allow it in Moodle's
+`curlsecurityblockedhosts` / `curlsecurityallowedport` settings.
+
+When the front end is protected by an HTTP authentication (a preproduction behind a .htpasswd for instance),
+fill the optional HTTP user / password / method settings : they are sent with every web service call.
+
+---
+
+## Changes
+
+4.5.002 - 2026-10-13
+Adds the engine / injectors status view (view.php, classes/client.php, classes/output/status_page.php,
+templates/status.mustache), the front URL, token and timeout settings, and the strings (en, fr).
+
+4.5.003 - 2026-10-13
+Adds the display of the jobs of the token owner (app_moodleload_get_my_jobs) in the status view : counters, target
+sites, and the scheduled jobs as a tree (children under their parent), independent from the engine status call.
+
+4.5.004 - 2026-10-13
+Adds an optional HTTP authentication (user, password, basic / digest / any) sent with the web service calls, for front
+ends protected by a web server authentication (preproductions), with a dedicated message on HTTP 401. Moves the status
+view link to Site administration > Development, with a more explicit label naming the MoodleLoad load tester.
+The format parameter sent to the front end is moogwaiwsrestformat (the Moogwai REST server ignores moodlewsrestformat
+and answered in XML). An XML web service exception envelope is now decoded and reported as a web service error.
+In developer debug mode, the status view now gives the technical details of an unexpected response (HTTP code, content
+type, final URL, redirects, JSON error, start of the body, or the missing properties). A UTF-8 BOM or noise output around
+the JSON document (PHP notices of the front end) is tolerated and reported through debugging().
+When local_advancedperfs is installed (debug_trace() available), each call to the front end is traced at TRACE_DEBUG
+level : URL, POST parameters, curl options, request headers actually sent, curl info, response headers and the start
+of the body. The token, the HTTP password and the Authorization header are masked.
+app_moodleload_get_my_jobs now receives the wwwroot parameter it requires (the wwwroot of this Moodle). On an HTTP error
+status, a web service error envelope in the body is reported as such, otherwise the response details are given as debug
+info (developer debug mode).
+
+4.5.005 - 2026-10-13
+Adds a link to the MoodleLoad test platform at the bottom of the status view (login.php). When followed, the plugin
+asks the front end for a one time login url (app_moodleload_get_site_login_url, Moodle Load Monitoring API) and
+redirects the browser to it : the user lands on the platform logged in with the account of the owner of the site
+registered with this wwwroot. The url is only followed when it points to the configured front end host, and the
+login ticket is masked in the debug traces. Requires on the front end : auth_ticket enabled, and the
+app/moodleload:loginassiteowner capability for the web service user.
+The browser url is built on the front end url setting (tool_moodleload/frontendurl) with the ticket given by the front
+end (field ticket, or extracted from loginurl for older front ends) : the url computed by the front end may carry
+another host. The ticket target page is site relative (/app/moodleload/sites.php) on the front end side.
+
+4.5.006 - 2026-10-20
+Rewrites the host metrics dashboard (index.php) following Moodle coding guidelines : no more HTML nor script in the
+page. The page only does the access control and the page setup ; the data is prepared by
+\tool_moodleload\output\dashboard_page, the markup lives in the templates tool_moodleload/dashboard and
+tool_moodleload/dashboard_metrics, and the live refresh is the AMD module tool_moodleload/dashboard (source in
+amd/src, rebuild with `grunt amd`). The server and the module render the metrics with the same template.
+The refresh now calls tool_moodleload_get_metrics with the Moodle session (the function is declared ajax) : the web
+service token is no longer looked up nor written in the page, and the string dashboard_no_token is removed.
+Fixes the capability checked by the page (`tool/moodleload:readmetrics`, the previous name did not exist) and the
+Bootstrap classes, that were Bootstrap 4 only. Upgrade needed (services definition changed), then purge caches.
+Code style (Moodle phpcs standard) : variables and member variables no longer contain underscores, so the public
+property \tool_moodleload\metrics::$last_error is now $lasterror ; inline comments follow the capital letter / single
+space rules and multi line comments use the block syntax. Web service parameter and return names are unchanged.
+
+4.5.007 - 2026-10-22
+Install sequence : the plugin now provisions the account used by the MoodleLoad engine (class
+\tool_moodleload\local\provisioning, called by db/install.php, replayed by db/upgrade.php on sites installed before,
+and by the install recovery). In order :
+1. creates the user `moodleload` "Moodle Load Test Engine" (manual auth, random unknown password, fake address
+   moodleload@moodleload.invalid, e-mails disabled) when it does not exist ;
+2. adds it to the authorised users of the Moodle Load Monitor service ;
+3. assigns it the manager role in the system context (so it can handle courses, categories and users) and a small
+   dedicated role "Moodle Load web service" (shortname moodleloadws) carrying webservice/rest:use, which no default role
+   has : without it the token is refused for a user who is not a site administrator. Both assignments are tied to the
+   plugin component ;
+4. creates a permanent token on the service for this user, valid for 3 months. The token is not printed : read it in
+   Site administration > Server > Web services > Manage tokens, and give it to the MoodleLoad front end. It is not
+   renewed automatically : create a new one when it expires ;
+5. everything is removed at uninstall (tokens, authorisation, role assignments, the dedicated role, and the account when
+   the plugin created it). An account named `moodleload` that existed before is kept, only what the plugin added to it is
+   removed.
+Web services and the REST protocol still have to be enabled on the site (Site administration > Server > Web services).
+Upgrade needed. New strings (en, fr) : wsrolename, wsroledescription, initialtokenname.
+
+4.5.008 - 2026-10-22
+The Moodle Load Monitor service now allows file uploads (uploadfiles = 1, webservice/upload.php). The service
+definition changed : upgrade needed. Downloads stay disabled.
+
+4.5.009 - 2026-10-22
+Load test material. The install creates the category "Load Tests" (fr : "Tests de charge") at the top level, named
+after the site language (moodleloadcategoryname). It is removed at uninstall when empty.
+New web service functions in classes/external/setup_api.php, on the Moodle Load Monitor service, capability
+tool/moodleload:setuptests (manager archetype) :
+- app_moodleload_commit(draftitemid, purpose) : commits the single file of a draft area into the file area
+  (system context, app_moodleload, purpose, 0). purpose is testcourse or testusers ; a new file replaces the previous one
+  of the same purpose.
+- app_moodleload_restore_course(storedfileid, categoryid) : restores a committed course backup into the category. A
+  course with the same shortname is deleted first.
+- app_moodleload_bulk_create_install_users(storedfileid) : creates or updates the users of a committed CSV file (columns
+  username, firstname, lastname, email required ; password, city, country optional ; separator ; or ,). Matched on
+  username. Returns created, updated and the rows in error.
+Upgrade needed.
+

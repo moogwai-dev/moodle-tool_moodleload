@@ -1,0 +1,170 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Chaînes de langue (français).
+ *
+ * @package    tool_moodleload
+ * @copyright  2026 Valery Fremaux (https://www.activeprolearn.com)
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['allowedhours'] = 'Heures autorisées';
+$string['allowedhours_desc'] = 'Plages horaires (heure du serveur) pendant lesquelles les tests de charge sont permis, en intervalles d\'heures séparés par des virgules, par exemple « 20-6 » ou « 12-14,20-23 ». Une plage qui finit avant son début passe minuit. Vide pour toute heure.';
+$string['allowload'] = 'Autoriser les tests de charge';
+$string['allowload_desc'] = 'Décoché, MoodleLoad refuse de lancer tout test de charge sur ce site et arrête ceux en cours à leur prochain contrôle.';
+$string['availability'] = 'Disponibilité';
+$string['cache_ttl'] = 'Durée de vie du cache de mesure CPU (secondes)';
+$string['cache_ttl_desc'] = 'Durée (en secondes) pendant laquelle la mesure de charge CPU est conservée dans le cache universel de Moodle entre deux demandes de métriques. Une valeur plus courte donne des écarts plus précis mais augmente la fréquence de lecture de /proc. Par défaut : 5 secondes.';
+$string['capacity'] = 'Capacité en sessions';
+$string['capacityfree'] = '{$a->free} libres sur {$a->max} places';
+$string['dashboard_autopolling'] = 'Raffr. auto tous les {$a->interval} s.';
+$string['dashboard_intro'] = 'Métriques du serveur Moodle en cours de test.';
+$string['dashboard_last_updated'] = 'Dernières données :';
+$string['engine'] = 'Moteur';
+$string['enginefailedrequests'] = 'Requêtes en échec';
+$string['enginefutures'] = 'Futures enregistrés';
+$string['enginelistento'] = "Adresse d'écoute";
+$string['enginemessage'] = 'Message du moteur';
+$string['engineport'] = 'Port';
+$string['engineprocessedmessages'] = 'Messages traités';
+$string['enginerunning'] = 'En marche';
+$string['enginerunningjobs'] = 'Jobs en cours';
+$string['enginerunningsince'] = 'En marche depuis';
+$string['engineshuttingdown'] = "En cours d'arrêt";
+$string['enginestopped'] = 'Arrêté';
+$string['enginestoppedjobs'] = 'Jobs arrêtés';
+$string['engineunreachable'] = 'Injoignable';
+$string['engineversion'] = 'Version';
+$string['environment'] = "Métriques de charge de l'environnement";
+$string['error_permission_denied'] = 'Vous n\'avez pas la permission de lire les métriques système.';
+$string['error_proc_unavailable'] = 'Le système de fichiers /proc n\'est pas disponible sur cet hôte. Les métriques CPU et mémoire ne peuvent pas être collectées.';
+$string['frontendurl'] = 'URL du front MoodleLoad';
+$string['frontendurl_desc'] = "URL de base du front MoodleLoad qui sert les web services, sans slash final. Exemple : https://load.example.com";
+$string['gotosettings'] = 'Ouvrir les réglages MoodleLoad';
+$string['httpautherror'] = "Le front MoodleLoad a refusé l'authentification HTTP (HTTP 401). Vérifiez l'utilisateur, le mot de passe et la méthode HTTP dans les réglages.";
+$string['httpauthheading'] = 'Authentification HTTP du front (optionnelle)';
+$string['httpauthheading_desc'] = "Nécessaire uniquement si le front MoodleLoad est lui-même protégé par une authentification HTTP (une préproduction derrière un .htpasswd par exemple). Sinon, laisser l'utilisateur vide.";
+$string['httpauthmethod'] = "Méthode d'authentification HTTP";
+$string['httpauthmethod_any'] = 'Automatique';
+$string['httpauthmethod_basic'] = 'Basic';
+$string['httpauthmethod_desc'] = "Schéma d'authentification attendu par le serveur web du front. « Automatique » laisse curl le négocier, au prix d'une requête supplémentaire.";
+$string['httpauthmethod_digest'] = 'Digest';
+$string['httpauthpassword'] = 'Mot de passe HTTP';
+$string['httpauthpassword_desc'] = "Mot de passe de l'authentification HTTP qui protège le front.";
+$string['httpauthuser'] = 'Utilisateur HTTP';
+$string['httpauthuser_desc'] = "Utilisateur de l'authentification HTTP qui protège le front. Vide : aucune authentification HTTP n'est envoyée.";
+$string['httperror'] = "Le front MoodleLoad a répondu avec l'erreur HTTP {\$a}.";
+$string['initialtokenname'] = 'Moodle Load Monitor (jeton initial)';
+$string['injectoractive'] = 'Actif';
+$string['injectordisabled'] = 'Désactivé';
+$string['injectorfreeslots'] = 'Places libres';
+$string['injectorglobal'] = 'Global';
+$string['injectorhost'] = 'Hôte';
+$string['injectormaxthreads'] = 'Threads max';
+$string['injectormessage'] = 'Message';
+$string['injectorowner'] = 'Propriétaire';
+$string['injectorresponsetime'] = 'Temps de réponse';
+$string['injectors'] = 'Injecteurs';
+$string['injectorsactive'] = 'Actifs';
+$string['injectorsenabled'] = 'Activés';
+$string['injectorsessions'] = 'Sessions en cours';
+$string['injectorsnoneactive'] = "Aucun injecteur n'est actif : aucune session de charge ne peut démarrer.";
+$string['injectorstate'] = 'État';
+$string['injectorstotal'] = 'Déclarés';
+$string['injectorunreachable'] = 'Injoignable';
+$string['invalidresponse'] = "Le front MoodleLoad a envoyé une réponse inattendue.";
+$string['jobid'] = 'Id';
+$string['jobinstance'] = 'Instance';
+$string['jobname'] = 'Nom';
+$string['jobparent'] = 'parent';
+$string['jobs'] = 'Mes jobs';
+$string['jobscampains'] = 'Campagnes';
+$string['jobsite'] = 'Id site';
+$string['jobsize'] = 'Taille';
+$string['jobsmixes'] = 'Mixes';
+$string['jobsnone'] = 'Aucun job planifié.';
+$string['jobssites'] = 'Sites cibles';
+$string['jobstatus'] = 'Statut';
+$string['jobstatus_installed'] = 'Installé';
+$string['jobstatus_pending'] = 'En attente';
+$string['jobstatus_scheduled'] = 'Planifié';
+$string['jobstatus_waiting'] = 'En file';
+$string['jobstests'] = 'Tests';
+$string['jobstruncated'] = 'Seuls les {$a} premiers jobs sont affichés.';
+$string['jobswwwroot'] = 'Site';
+$string['jobtimecreated'] = 'Créé le';
+$string['jobtimestart'] = 'Début prévu';
+$string['jobtype'] = 'Type';
+$string['jobtype_campain'] = 'Campagne';
+$string['jobtype_mix'] = 'Mix';
+$string['jobtype_scenario'] = 'Scénario';
+$string['jobtype_test'] = 'Test';
+$string['jobuser'] = 'Utilisateur';
+$string['loadauthheading'] = 'Autorisation des tests de charge';
+$string['loadauthheading_desc'] = 'MoodleLoad ne lance un test de charge sur ce site qu\'après une poignée de main signée avec ce plugin (service web tool_moodleload_authorize_load, service « Moodle Load Monitor »). Ces réglages limitent l\'exposition du site.';
+$string['loadnotallowed'] = 'Les tests de charge ne sont pas autorisés sur ce site par son administrateur.';
+$string['loadoutofhours'] = 'Les tests de charge ne sont autorisés sur ce site que dans ces plages horaires (heure du serveur) : {$a}.';
+$string['maxload'] = 'Charge maximale';
+$string['maxload_desc'] = 'Nombre maximal de sessions utilisateur simultanées que MoodleLoad peut lancer sur ce site. 0 pour aucune limite.';
+$string['metric_cpu'] = 'Utilisation CPU';
+$string['metric_cpu_hint'] = 'Temps depuis le dernier raffraichissement';
+$string['metric_load'] = 'Charge';
+$string['metric_memory'] = 'Mémoire';
+$string['metric_network'] = 'I/O Réseau';
+$string['metric_processes'] = 'Processus';
+$string['metric_procs_detail'] = '{$a->running} en exécution, {$a->blocked} bloqués';
+$string['moodleload:readmetrics'] = 'Lire les métriques système de l\'hôte par web service';
+$string['moodleload:setuptests'] = 'Préparer le matériel des tests de charge (cours, utilisateurs)';
+$string['moodleloadcategoryname'] = 'Tests de charge';
+$string['net_interface'] = 'Interface';
+$string['net_rx_bps'] = 'RX (octets/s)';
+$string['net_rx_err'] = 'Erreurs RX';
+$string['net_rx_total'] = 'Total RX';
+$string['net_tx_bps'] = 'TX (octets/s)';
+$string['net_tx_err'] = 'Erreurs TX';
+$string['net_tx_total'] = 'Total TX';
+$string['noinjectors'] = "Aucun injecteur n'est déclaré.";
+$string['notconfigured'] = "L'URL du front MoodleLoad ou le jeton n'est pas configuré.";
+$string['platformlink'] = 'Ouvrir la plateforme de test MoodleLoad';
+$string['platformlink_desc'] = "Ouvre la plateforme de test dans un nouvel onglet, connecté avec le compte du propriétaire de ce site (lien à usage unique, valable deux minutes).";
+$string['platformloginfailed'] = "La plateforme de test MoodleLoad n'a pas pu être ouverte : {\$a}";
+$string['pluginname'] = 'Moodle Load Monitor';
+$string['privacy:metadata'] = "Le plugin Moodle Load Monitor collecte uniquement des métriques système de l'hôte (CPU, mémoire, E/S réseau, nombre de processus). Il ne stocke ni ne transmet aucune donnée personnelle sur les utilisateurs de Moodle.";
+$string['refreshstatus'] = 'Actualiser';
+$string['requestfailed'] = "Le front MoodleLoad est injoignable : {\$a}";
+$string['settings'] = 'Réglages Moodle Load Monitor';
+$string['setupbadbackup'] = 'Le fichier n\'est pas une sauvegarde de cours Moodle valide.';
+$string['setupbadpurpose'] = 'La finalité du fichier doit être testcourse ou testusers.';
+$string['setupcsvcolumns'] = 'Le fichier CSV ne contient pas les colonnes obligatoires : {$a}.';
+$string['setupnofile'] = 'Le fichier n\'est pas un fichier de tests de charge validé du type attendu.';
+$string['setuprowerror'] = 'Ligne invalide : {$a}.';
+$string['setupsinglefile'] = 'Un seul fichier doit être téléversé dans la zone de brouillon.';
+$string['status'] = "État du moteur";
+$string['status_unavailable'] = 'N/D';
+$string['statusbuiltat'] = 'État établi le {$a}';
+$string['statuslink'] = 'Testeur de charge MoodleLoad : état du moteur et des injecteurs';
+$string['timeout'] = 'Délai maximal de requête (secondes)';
+$string['timeout_desc'] = 'Temps maximal d\'attente de la réponse du front MoodleLoad.';
+$string['token'] = 'Jeton de web service';
+$string['token_desc'] = "Le jeton fourni par MoodleLoad pour interroger les web services d'état du moteur et des jobs. Il doit être généré pour le service « Moodle Load Monitoring API » (un jeton du service « Moodle Load Collector API » est refusé).";
+$string['ws_get_metrics'] = 'Obtenir les métriques système actuelles de l\'hôte';
+$string['ws_get_metrics_description'] = 'Retourne la charge CPU, l\'utilisation de la mémoire et les charges moyennes système de l\'hôte qui fait tourner ce Moodle. Destiné aux outils externes de test de charge qui ont besoin de l\'état de santé du serveur en temps réel.';
+$string['wserror'] = "Le web service MoodleLoad a refusé l'appel : {\$a}";
+$string['wsroledescription'] = 'Autorise le compte du moteur Moodle Load à utiliser le protocole web service REST. Créé par tool_moodleload, supprimé avec lui.';
+$string['wsrolename'] = 'Service web Moodle Load';

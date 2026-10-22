@@ -1,0 +1,172 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_moodleload/dashboard_metrics
+
+    Metric cards, network table and timestamp of the host metrics dashboard. Rendered by the server for the
+    first display, then by the amd module tool_moodleload/dashboard at each refresh.
+
+    Context variables required for this template:
+    * error - Last error of the metrics collector, empty when none
+    * cpu - Object: available (bool), value, cssclass
+    * memory - Object: available (bool), value, cssclass, used, total
+    * load - Object: available (bool), items (label, value)
+    * processes - Object: available (bool), total, running, blocked
+    * network - Object: hasrows (bool), rows (interface, rxrate, txrate, rxtotal, txtotal, rxerrors, txerrors,
+      rxerrorclass, txerrorclass)
+    * lastupdated - Formatted date of the snapshot
+
+    Example context (json):
+    {
+        "error": "",
+        "cpu": {"available": true, "value": "12.5%", "cssclass": "text-success"},
+        "memory": {"available": true, "value": "41.0%", "cssclass": "text-success", "used": "3.2 GB", "total": "7.8 GB"},
+        "load": {"available": true, "items": [{"label": "1m", "value": "0.42"}, {"label": "5m", "value": "0.38"}, {"label": "15m", "value": "0.30"}]},
+        "processes": {"available": true, "total": 212, "running": 2, "blocked": 0},
+        "network": {"hasrows": true, "rows": [{"interface": "eth0", "rxrate": "1.2 KB/s", "txrate": "3.4 KB/s", "rxtotal": "2.1 GB", "txtotal": "800 MB", "rxerrors": 0, "txerrors": 1, "rxerrorclass": "", "txerrorclass": "text-danger"}]},
+        "lastupdated": "Tuesday, 20 October 2026, 9:48 PM"
+    }
+}}
+{{#error}}
+<div class="alert alert-warning" role="alert">
+    <strong>{{#str}}error, core{{/str}}:</strong> {{error}}
+</div>
+{{/error}}
+
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header"><strong>{{#str}}metric_cpu, tool_moodleload{{/str}}</strong></div>
+            <div class="card-body text-center">
+                {{#cpu}}
+                <div class="display-4 fw-bold font-weight-bold" data-metric="cpu">
+                    {{#available}}<span class="{{cssclass}}">{{value}}</span>{{/available}}
+                    {{^available}}<span class="text-muted">&mdash;</span>{{/available}}
+                </div>
+                {{/cpu}}
+                <p class="text-muted small mt-1">{{#str}}metric_cpu_hint, tool_moodleload{{/str}}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header"><strong>{{#str}}metric_memory, tool_moodleload{{/str}}</strong></div>
+            <div class="card-body text-center">
+                {{#memory}}
+                {{#available}}
+                <div class="display-4 fw-bold font-weight-bold {{cssclass}}" data-metric="memory">{{value}}</div>
+                <p class="text-muted small mt-1">{{used}} / {{total}}</p>
+                {{/available}}
+                {{^available}}
+                <div class="display-4 text-muted">&mdash;</div>
+                {{/available}}
+                {{/memory}}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header"><strong>{{#str}}metric_load, tool_moodleload{{/str}}</strong></div>
+            <div class="card-body text-center">
+                {{#load}}
+                {{#available}}
+                <div class="d-flex justify-content-around align-items-end">
+                    {{#items}}
+                    <div>
+                        <div class="h3 mb-0">{{value}}</div>
+                        <div class="text-muted small">{{label}}</div>
+                    </div>
+                    {{/items}}
+                </div>
+                {{/available}}
+                {{^available}}
+                <div class="display-4 text-muted">&mdash;</div>
+                {{/available}}
+                {{/load}}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 mb-3">
+        <div class="card h-100">
+            <div class="card-header"><strong>{{#str}}metric_processes, tool_moodleload{{/str}}</strong></div>
+            <div class="card-body text-center">
+                {{#processes}}
+                {{#available}}
+                <div class="display-4 fw-bold font-weight-bold">{{total}}</div>
+                <p class="text-muted small mt-1">
+                    {{#str}}metric_procs_detail, tool_moodleload, { "running": {{running}}, "blocked": {{blocked}} }{{/str}}
+                </p>
+                {{/available}}
+                {{^available}}
+                <div class="display-4 text-muted">&mdash;</div>
+                {{/available}}
+                {{/processes}}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><strong>{{#str}}metric_network, tool_moodleload{{/str}}</strong></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light thead-light">
+                    <tr>
+                        <th>{{#str}}net_interface, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_rx_bps, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_tx_bps, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_rx_total, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_tx_total, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_rx_err, tool_moodleload{{/str}}</th>
+                        <th class="text-end text-right">{{#str}}net_tx_err, tool_moodleload{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#network}}
+                    {{#hasrows}}
+                    {{#rows}}
+                    <tr data-interface="{{interface}}">
+                        <td><code>{{interface}}</code></td>
+                        <td class="text-end text-right">{{rxrate}}</td>
+                        <td class="text-end text-right">{{txrate}}</td>
+                        <td class="text-end text-right">{{rxtotal}}</td>
+                        <td class="text-end text-right">{{txtotal}}</td>
+                        <td class="text-end text-right {{rxerrorclass}}">{{rxerrors}}</td>
+                        <td class="text-end text-right {{txerrorclass}}">{{txerrors}}</td>
+                    </tr>
+                    {{/rows}}
+                    {{/hasrows}}
+                    {{^hasrows}}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">{{#str}}error_proc_unavailable, tool_moodleload{{/str}}</td>
+                    </tr>
+                    {{/hasrows}}
+                    {{/network}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted text-end text-right small">
+    {{#str}}dashboard_last_updated, tool_moodleload{{/str}}
+    <span data-metric="lastupdated">{{lastupdated}}</span>
+</p>

@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_moodleload/dashboard
+
+    Host metrics dashboard of the Moodle server under test. The metrics region is refreshed by the
+    amd module tool_moodleload/dashboard, using the tool_moodleload/dashboard_metrics template.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="tool_moodleload-metrics" : the region replaced at each refresh.
+
+    Context variables required for this template:
+    * interval - Refresh interval in seconds
+    * Everything required by tool_moodleload/dashboard_metrics
+
+    Example context (json):
+    {
+        "interval": 5,
+        "error": "",
+        "cpu": {"available": true, "value": "12.5%", "cssclass": "text-success"},
+        "memory": {"available": true, "value": "41.0%", "cssclass": "text-success", "used": "3.2 GB", "total": "7.8 GB"},
+        "load": {"available": true, "items": [{"label": "1m", "value": "0.42"}, {"label": "5m", "value": "0.38"}, {"label": "15m", "value": "0.30"}]},
+        "processes": {"available": true, "total": 212, "running": 2, "blocked": 0},
+        "network": {"hasrows": true, "rows": [{"interface": "eth0", "rxrate": "1.2 KB/s", "txrate": "3.4 KB/s", "rxtotal": "2.1 GB", "txtotal": "800 MB", "rxerrors": 0, "txerrors": 1, "rxerrorclass": "", "txerrorclass": "text-danger"}]},
+        "lastupdated": "Tuesday, 20 October 2026, 9:48 PM"
+    }
+}}
+<div class="tool-moodleload-dashboard" data-region="tool_moodleload-dashboard">
+    <p class="text-muted small">
+        {{#str}}dashboard_intro, tool_moodleload{{/str}}
+        &nbsp;&bull;&nbsp;
+        {{#str}}dashboard_autopolling, tool_moodleload, { "interval": {{interval}} }{{/str}}
+    </p>
+
+    <div data-region="tool_moodleload-metrics">
+        {{> tool_moodleload/dashboard_metrics}}
+    </div>
+</div>

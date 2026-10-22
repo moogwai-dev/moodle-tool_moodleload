@@ -1,0 +1,209 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * External web-service implementation for tool_moodleload.
+ *
+ * This class is a pure sensor: it collects host metrics and returns them to
+ * the caller. No data is stored inside Moodle; persistence is the caller's
+ * responsibility (e.g. the Moogwai load-testing engine stores snapshots in
+ * its own database).
+ *
+ * @package   tool_moodleload
+ * @copyright 2026 Valery Fremaux <valery.fremaux@gmail.com>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace tool_moodleload\external;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once("{$CFG->libdir}/externallib.php");
+
+use external_api;
+use external_function_parameters;
+use external_multiple_structure;
+use external_single_structure;
+use external_value;
+use tool_moodleload\metrics;
+use context_system;
+
+/**
+ * External API class exposing host system metrics over Moodle web services.
+ */
+class metrics_api extends external_api {
+    // Parameter description.
+
+    /**
+     * Get function signature.
+     */
+    public static function get_metrics_parameters(): external_function_parameters {
+        return new external_function_parameters([
+            'include_loopback' => new external_value(
+                PARAM_BOOL,
+                'Include the loopback (lo) interface in network statistics.',
+                VALUE_DEFAULT,
+                false
+            ),
+        ]);
+    }
+
+    /**
+     * Function impleentation
+     * @param bool $includeloopback
+     */
+    public static function get_metrics(bool $includeloopback = false): array {
+        $params = self::validate_parameters(
+            self::get_metrics_parameters(),
+            ['include_loopback' => $includeloopback]
+        );
+        $includeloopback = (bool)$params['include_loopback'];
+
+        $context = context_system::instance();
+        self::validate_context($context);
+        require_capability('tool/moodleload:readmetrics', $context);
+
+        // Collect.
+        $collector = new metrics();
+        /*
+         * Single collection pass: reading network stats twice would overwrite the
+         * MUC snapshot and make the second delta meaningless (dt ~ 0).
+         */
+        $data      = $collector->collect_all($includeloopback);
+
+        // Build return array.
+        $cpu     = $data->cpu_percent;
+        $memory  = $data->memory;
+        $load    = $data->load_avg;
+        $procs   = $data->processes;
+        $network = $data->network;
+
+        $result = [
+            'timestamp'   => $data->timestamp,
+            'cpu_percent' => ($cpu !== null && $cpu >= 0) ? $cpu : -1.0,
+            'error'       => $collector->lasterror ?? '',
+            'hostname'    => substr((string)(gethostname() ?: ''), 0, 64),
+        ];
+
+        $result['memory'] = $memory ? [
+            'total'        => $memory->total,
+            'available'    => $memory->available,
+            'used'         => $memory->used,
+            'used_percent' => $memory->used_percent,
+        ] : ['total' => -1, 'available' => -1, 'used' => -1, 'used_percent' => -1.0];
+
+        $result['load_avg'] = $load
+            ? ['avg1' => $load->avg1, 'avg5' => $load->avg5, 'avg15' => $load->avg15]
+            : ['avg1' => -1.0, 'avg5' => -1.0, 'avg15' => -1.0];
+
+        $result['processes'] = $procs ? [
+            'total'   => $procs->total,
+            'running' => $procs->running,
+            'blocked' => $procs->blocked,
+        ] : ['total' => -1, 'running' => -1, 'blocked' => -1];
+
+        $netlist = [];
+        if ($network !== null) {
+            foreach ($network as $iface => $stats) {
+                $netlist[] = [
+                    'interface'      => $iface,
+                    'rx_bytes'       => $stats->rx_bytes,
+                    'rx_packets'     => $stats->rx_packets,
+                    'rx_errors'      => $stats->rx_errors,
+                    'rx_dropped'     => $stats->rx_dropped,
+                    'tx_bytes'       => $stats->tx_bytes,
+                    'tx_packets'     => $stats->tx_packets,
+                    'tx_errors'      => $stats->tx_errors,
+                    'tx_dropped'     => $stats->tx_dropped,
+                    'delta_rx_bytes' => $stats->delta_rx_bytes,
+                    'delta_tx_bytes' => $stats->delta_tx_bytes,
+                    'delta_seconds'  => $stats->delta_seconds,
+                    'rx_bps'         => $stats->rx_bps,
+                    'tx_bps'         => $stats->tx_bps,
+                ];
+            }
+        }
+        $result['network'] = $netlist;
+
+        return $result;
+    }
+
+    /**
+     * Return value description.
+     */
+    public static function get_metrics_returns(): external_single_structure {
+
+        $ifacestruct = new external_single_structure([
+            'interface'      => new external_value(PARAM_TEXT, 'Interface name.'),
+            'rx_bytes'       => new external_value(PARAM_INT, 'Total bytes received since boot.'),
+            'rx_packets'     => new external_value(PARAM_INT, 'Total packets received since boot.'),
+            'rx_errors'      => new external_value(PARAM_INT, 'Receive errors since boot.'),
+            'rx_dropped'     => new external_value(PARAM_INT, 'Dropped receive packets since boot.'),
+            'tx_bytes'       => new external_value(PARAM_INT, 'Total bytes transmitted since boot.'),
+            'tx_packets'     => new external_value(PARAM_INT, 'Total packets transmitted since boot.'),
+            'tx_errors'      => new external_value(PARAM_INT, 'Transmit errors since boot.'),
+            'tx_dropped'     => new external_value(PARAM_INT, 'Dropped transmit packets since boot.'),
+            'delta_rx_bytes' => new external_value(PARAM_INT, 'Bytes received since last call. -1 on first call.'),
+            'delta_tx_bytes' => new external_value(PARAM_INT, 'Bytes transmitted since last call. -1 on first call.'),
+            'delta_seconds'  => new external_value(PARAM_FLOAT, 'Interval between snapshots (s). -1 on first call.'),
+            'rx_bps'         => new external_value(PARAM_FLOAT, 'Receive throughput bytes/s. -1 on first call.'),
+            'tx_bps'         => new external_value(PARAM_FLOAT, 'Transmit throughput bytes/s. -1 on first call.'),
+        ], 'Statistics for one network interface.');
+
+        return new external_single_structure([
+
+            'timestamp'   => new external_value(PARAM_INT, 'Unix timestamp of the snapshot.'),
+            'cpu_percent' => new external_value(PARAM_FLOAT, 'CPU usage 0-100. -1 if /proc/stat is unavailable.'),
+
+            'memory' => new external_single_structure([
+                'total'        => new external_value(PARAM_INT, 'Total RAM bytes. -1 if unavailable.'),
+                'available'    => new external_value(PARAM_INT, 'Available RAM bytes. -1 if unavailable.'),
+                'used'         => new external_value(PARAM_INT, 'Used RAM bytes. -1 if unavailable.'),
+                'used_percent' => new external_value(PARAM_FLOAT, 'RAM usage %. -1 if unavailable.'),
+            ], 'Memory usage.'),
+
+            'load_avg' => new external_single_structure([
+                'avg1'  => new external_value(PARAM_FLOAT, '1-min load average. -1 if unavailable.'),
+                'avg5'  => new external_value(PARAM_FLOAT, '5-min load average. -1 if unavailable.'),
+                'avg15' => new external_value(PARAM_FLOAT, '15-min load average. -1 if unavailable.'),
+            ], 'System load averages.'),
+
+            'processes' => new external_single_structure([
+                'total'   => new external_value(PARAM_INT, 'Total PIDs. -1 if unavailable.'),
+                'running' => new external_value(PARAM_INT, 'Runnable processes. -1 if unavailable.'),
+                'blocked' => new external_value(PARAM_INT, 'I/O-blocked processes. -1 if unavailable.'),
+            ], 'Process count.'),
+
+            'network' => new external_multiple_structure(
+                $ifacestruct,
+                'Per-interface network I/O. Empty if /proc/net/dev is unavailable.'
+            ),
+
+            'error' => new external_value(
+                PARAM_TEXT,
+                'Non-empty if any metric could not be collected.',
+                VALUE_OPTIONAL,
+                ''
+            ),
+            'hostname' => new external_value(
+                PARAM_TEXT,
+                'Name of the host that produced the snapshot (cluster nodes).',
+                VALUE_OPTIONAL,
+                ''
+            ),
+        ]);
+    }
+}

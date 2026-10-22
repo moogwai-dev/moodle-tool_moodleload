@@ -1,0 +1,138 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Web-service function and service definitions for tool_moodleload.
+ *
+ * After installing or upgrading the plugin, visit
+ *   Site administration → Server → Web services → External functions
+ * to confirm that tool_moodleload_get_metrics is listed, then add it to
+ * the "Moodle Load Monitor" service (created automatically below).
+ *
+ * @package   tool_moodleload
+ * @copyright 2026 Valery Fremaux <valery.fremaux@gmail.com>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+/*
+ * External function declarations.
+ *
+ * Each entry maps a web-service function name to the PHP class and method
+ * that implements it, together with capability and context requirements.
+ */
+
+$functions = [
+
+    'tool_moodleload_get_metrics' => [
+        // Fully-qualified class name of the external API class.
+        'classname'     => 'tool_moodleload\external\metrics_api',
+        // Static method that implements the function (Moodle 4.x style).
+        'methodname'    => 'get_metrics',
+        // Human-readable description (resolved via lang string at runtime).
+        'description'   => 'Get current host system metrics (CPU, memory, load averages).',
+        // HTTP verb – GET because the function is read-only and has no side effects.
+        'type'          => 'read',
+        /*
+         * Whether the function may be called without a login session.
+         * Must be false: the capability check inside the function enforces auth.
+         */
+        'loginrequired' => true,
+        // Allow AJAX calls with the Moodle session : the live dashboard (amd/src/dashboard.js) refreshes through it.
+        'ajax'          => true,
+        // Capabilities required in the system context.
+        'capabilities'  => 'tool/moodleload:readmetrics',
+    ],
+
+    // Load authorization handshake : MoodleLoad refuses to fire a load on a site that does not answer it.
+    'tool_moodleload_authorize_load' => [
+        'classname'     => 'tool_moodleload\external\link_api',
+        'methodname'    => 'authorize_load',
+        'description'   => 'Load authorization handshake with MoodleLoad (signed answer, administrator limits).',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:readmetrics',
+    ],
+
+    'app_moodleload_commit' => [
+        'classname'     => 'tool_moodleload\\external\\setup_api',
+        'methodname'    => 'commit',
+        'description'   => 'Commits a file uploaded in a draft area as the load test material of a purpose.',
+        'type'          => 'write',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+
+    'app_moodleload_restore_course' => [
+        'classname'     => 'tool_moodleload\\external\\setup_api',
+        'methodname'    => 'restore_course',
+        'description'   => 'Restores a committed course backup into a category, replacing the course of the same shortname.',
+        'type'          => 'write',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+
+    'app_moodleload_bulk_create_install_users' => [
+        'classname'     => 'tool_moodleload\\external\\setup_api',
+        'methodname'    => 'bulk_create_install_users',
+        'description'   => 'Creates or updates the users listed in a committed CSV file.',
+        'type'          => 'write',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+];
+
+/*
+ * Pre-built service definition.
+ *
+ * Moodle will create this service automatically on install/upgrade.
+ * A site admin still needs to:
+ *   1. Enable web services (Site admin → Advanced features).
+ *   2. Enable the REST (or similar) protocol.
+ *   3. Create a dedicated user and generate a token for this service.
+ */
+
+$services = [
+
+    'Moodle Load Monitor' => [
+        // Internal shortname used in tokens and logs.
+        'shortname'     => 'moodleload_monitor',
+        // Functions included in this service by default.
+        'functions'     => [
+            'tool_moodleload_get_metrics',
+            'tool_moodleload_authorize_load',
+            'app_moodleload_commit',
+            'app_moodleload_restore_course',
+            'app_moodleload_bulk_create_install_users',
+        ],
+        /*
+         * 0 = unrestricted (any authorised user may create a token).
+         * 1 = restricted (only admins may create tokens for this service).
+         */
+        'restrictedusers' => 1,
+        // Whether the service is enabled immediately after installation.
+        'enabled'       => 1,
+        // Download-files permission (not needed for metrics).
+        'downloadfiles' => 0,
+        // Upload-files permission : allows the front end to push files to webservice/upload.php.
+        'uploadfiles'   => 1,
+    ],
+];

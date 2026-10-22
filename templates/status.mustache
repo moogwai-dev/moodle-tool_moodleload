@@ -1,0 +1,361 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_moodleload/status
+
+    MoodleLoad engine and injectors status view.
+
+    Example context (json):
+    {
+        "refreshurl": "https://moodle.example.com/admin/tool/moodleload/view.php",
+        "settingsurl": "https://moodle.example.com/admin/settings.php?section=tool_moodleload_settings",
+        "platformurl": "https://moodle.example.com/admin/tool/moodleload/login.php?sesskey=abc",
+        "notconfigured": false,
+        "haserror": false,
+        "errormessage": "",
+        "hasstatus": true,
+        "timestamp": "Tuesday, 13 October 2026, 10:12:45 AM",
+        "engine": {
+            "badgeclass": "badge-success", "badgelabel": "Running", "iconclass": "fa-check-circle text-success",
+            "reachable": true, "running": true, "shuttingdown": false,
+            "message": "OK", "hasmessage": true,
+            "version": "1.4.2", "listento": "0.0.0.0", "port": "8080",
+            "runningsince": "2026-10-12 08:00:00",
+            "runningjobs": 3, "stoppedjobs": 12, "futures": 5,
+            "processedmessages": 18452, "failedrequests": 2, "hasfailedrequests": true
+        },
+        "summary": {
+            "total": 4, "enabled": 3, "active": 2, "maxcapacity": 200, "freecapacity": 140,
+            "usedcapacity": 60, "ratio": 70, "barclass": "bg-success", "noneactive": false
+        },
+        "hasinjectors": true,
+        "injectors": [
+            {
+                "id": 1, "hostname": "inj1.example.com", "port": "9090",
+                "isglobal": true, "ownerid": 0, "ownerurl": "",
+                "badgeclass": "badge-success", "badgelabel": "Active",
+                "maxthreads": 100, "runningsessions": 30, "sessioncapacity": 70,
+                "ratio": 70, "barclass": "bg-success",
+                "responsetime": 42, "hasresponsetime": true,
+                "message": "", "hasmessage": false
+            },
+            {
+                "id": 2, "hostname": "inj2.example.com", "port": "9090",
+                "isglobal": false, "ownerid": 2, "ownerurl": "https://moodle.example.com/user/profile.php?id=2",
+                "badgeclass": "badge-danger", "badgelabel": "Unreachable",
+                "maxthreads": 100, "runningsessions": 0, "sessioncapacity": 0,
+                "ratio": 0, "barclass": "bg-secondary",
+                "responsetime": null, "hasresponsetime": false,
+                "message": "Connection refused", "hasmessage": true
+            }
+        ],
+        "hasjobserror": false, "jobserror": "",
+        "hasjobs": true,
+        "jobs": {
+            "wwwroot": "https://moodle.example.com", "hassitenames": true, "sitenames": [{"name": "Site A"}],
+            "campains": 1, "tests": 2, "mixes": 0, "total": 2, "hasrows": true, "truncated": false, "maxjobs": 500,
+            "rows": [
+                {"id": 10, "parentid": 0, "hasparent": false, "indent": 0, "ischild": false, "name": "Spring campaign",
+                 "jobtypelabel": "Campaign", "jobtypeclass": "badge-primary", "instanceid": 3, "siteid": 1,
+                 "statuslabel": "Scheduled", "statusclass": "badge-info", "hassize": true, "size": 200,
+                 "timestart": "14/10/26, 09:00", "timecreated": "12/10/26, 17:20", "userid": 2},
+                {"id": 11, "parentid": 10, "hasparent": true, "indent": 1.25, "ischild": true, "name": "Login test",
+                 "jobtypelabel": "Test", "jobtypeclass": "badge-info", "instanceid": 7, "siteid": 1,
+                 "statuslabel": "Pending", "statusclass": "badge-secondary", "hassize": false, "size": -1,
+                 "timestart": "-", "timecreated": "12/10/26, 17:21", "userid": 2}
+            ]
+        },
+        "hasenvironment": true,
+        "environment": [ {"key": "cpu", "value": "35%"}, {"key": "memory", "value": "2.1 GB"} ]
+    }
+}}
+<div class="tool-moodleload-status">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div class="text-muted small">
+            {{#hasstatus}}{{#str}} statusbuiltat, tool_moodleload, {{timestamp}} {{/str}}{{/hasstatus}}
+        </div>
+        <a class="btn btn-secondary" href="{{refreshurl}}">
+            {{#pix}} i/reload, core {{/pix}} {{#str}} refreshstatus, tool_moodleload {{/str}}
+        </a>
+    </div>
+
+    {{#notconfigured}}
+        <div class="alert alert-warning" role="alert">
+            <p class="mb-2">{{#str}} notconfigured, tool_moodleload {{/str}}</p>
+            <a class="btn btn-primary" href="{{settingsurl}}">{{#str}} gotosettings, tool_moodleload {{/str}}</a>
+        </div>
+    {{/notconfigured}}
+
+    {{#haserror}}
+        <div class="alert alert-danger" role="alert">
+            {{errormessage}}
+        </div>
+    {{/haserror}}
+
+    {{#hasstatus}}
+
+    {{! Engine }}
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center">
+            <h3 class="h5 mb-0">{{#str}} engine, tool_moodleload {{/str}}</h3>
+            {{#engine}}
+                <i class="icon fa {{iconclass}} fa-fw fa-lg ml-2 mr-1" title="{{badgelabel}}" aria-hidden="true"></i>
+                <span class="badge {{badgeclass}}">{{badgelabel}}</span>
+            {{/engine}}
+        </div>
+        <div class="card-body">
+            {{#engine}}
+                {{#hasmessage}}
+                    <p class="text-muted"><strong>{{#str}} enginemessage, tool_moodleload {{/str}}</strong> : {{message}}</p>
+                {{/hasmessage}}
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-6">{{#str}} engineversion, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{version}}</dd>
+                            <dt class="col-sm-6">{{#str}} enginelistento, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{listento}}</dd>
+                            <dt class="col-sm-6">{{#str}} engineport, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{port}}</dd>
+                            <dt class="col-sm-6">{{#str}} enginerunningsince, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{runningsince}}</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-6">{{#str}} enginerunningjobs, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{runningjobs}}</dd>
+                            <dt class="col-sm-6">{{#str}} enginestoppedjobs, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{stoppedjobs}}</dd>
+                            <dt class="col-sm-6">{{#str}} enginefutures, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{futures}}</dd>
+                            <dt class="col-sm-6">{{#str}} engineprocessedmessages, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">{{processedmessages}}</dd>
+                            <dt class="col-sm-6">{{#str}} enginefailedrequests, tool_moodleload {{/str}}</dt>
+                            <dd class="col-sm-6">
+                                {{#hasfailedrequests}}<span class="text-danger font-weight-bold">{{failedrequests}}</span>{{/hasfailedrequests}}
+                                {{^hasfailedrequests}}{{failedrequests}}{{/hasfailedrequests}}
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+            {{/engine}}
+        </div>
+    </div>
+
+    {{! Injectors summary }}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="h5 mb-0">{{#str}} injectors, tool_moodleload {{/str}}</h3>
+        </div>
+        <div class="card-body">
+            {{#summary}}
+                {{#noneactive}}
+                    <div class="alert alert-warning" role="alert">{{#str}} injectorsnoneactive, tool_moodleload {{/str}}</div>
+                {{/noneactive}}
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <div class="h3 mb-0">{{total}}</div>
+                        <div class="text-muted small">{{#str}} injectorstotal, tool_moodleload {{/str}}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 mb-0">{{enabled}}</div>
+                        <div class="text-muted small">{{#str}} injectorsenabled, tool_moodleload {{/str}}</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 mb-0">{{active}}</div>
+                        <div class="text-muted small">{{#str}} injectorsactive, tool_moodleload {{/str}}</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span>{{#str}} availability, tool_moodleload {{/str}}</span>
+                    <span>{{#str}} capacityfree, tool_moodleload, { "free": {{freecapacity}}, "max": {{maxcapacity}} } {{/str}} ({{ratio}}%)</span>
+                </div>
+                <div class="progress" style="height: 1.25rem;">
+                    <div class="progress-bar {{barclass}}" role="progressbar" style="width: {{ratio}}%;"
+                         aria-valuenow="{{ratio}}" aria-valuemin="0" aria-valuemax="100">{{ratio}}%</div>
+                </div>
+            {{/summary}}
+        </div>
+    </div>
+
+    {{! Injectors list }}
+    <div class="card mb-4">
+        <div class="card-body">
+            {{#hasinjectors}}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped table-hover generaltable mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}} injectorhost, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} injectorowner, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} injectorstate, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} injectormaxthreads, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} injectorsessions, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} injectorfreeslots, tool_moodleload {{/str}}</th>
+                            <th scope="col" style="min-width: 8rem;">{{#str}} availability, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} injectorresponsetime, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} injectormessage, tool_moodleload {{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#injectors}}
+                        <tr>
+                            <td>{{hostname}}:{{port}}</td>
+                            <td>
+                                {{#isglobal}}<span class="badge badge-info">{{#str}} injectorglobal, tool_moodleload {{/str}}</span>{{/isglobal}}
+                                {{^isglobal}}<a href="{{ownerurl}}">#{{ownerid}}</a>{{/isglobal}}
+                            </td>
+                            <td><span class="badge {{badgeclass}}">{{badgelabel}}</span></td>
+                            <td class="text-right">{{maxthreads}}</td>
+                            <td class="text-right">{{runningsessions}}</td>
+                            <td class="text-right">{{sessioncapacity}}</td>
+                            <td>
+                                <div class="progress" style="height: 1rem;">
+                                    <div class="progress-bar {{barclass}}" role="progressbar" style="width: {{ratio}}%;"
+                                         aria-valuenow="{{ratio}}" aria-valuemin="0" aria-valuemax="100">{{ratio}}%</div>
+                                </div>
+                            </td>
+                            <td class="text-right">{{#hasresponsetime}}{{responsetime}} ms{{/hasresponsetime}}{{^hasresponsetime}}-{{/hasresponsetime}}</td>
+                            <td class="small text-muted">{{#hasmessage}}{{message}}{{/hasmessage}}</td>
+                        </tr>
+                        {{/injectors}}
+                    </tbody>
+                </table>
+            </div>
+            {{/hasinjectors}}
+            {{^hasinjectors}}
+                <p class="text-muted mb-0">{{#str}} noinjectors, tool_moodleload {{/str}}</p>
+            {{/hasinjectors}}
+        </div>
+    </div>
+
+    {{! Optional environment metrics }}
+    {{#hasenvironment}}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="h5 mb-0">{{#str}} environment, tool_moodleload {{/str}}</h3>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                {{#environment}}
+                    <dt class="col-sm-3">{{key}}</dt>
+                    <dd class="col-sm-9">{{value}}</dd>
+                {{/environment}}
+            </dl>
+        </div>
+    </div>
+    {{/hasenvironment}}
+
+    {{/hasstatus}}
+
+    {{! My jobs }}
+    <h3 class="h4 mt-4 mb-3">{{#str}} jobs, tool_moodleload {{/str}}</h3>
+
+    {{#hasjobserror}}
+        <div class="alert alert-danger" role="alert">
+            {{jobserror}}
+        </div>
+    {{/hasjobserror}}
+
+    {{#hasjobs}}
+    {{#jobs}}
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row text-center mb-3">
+                <div class="col-4">
+                    <div class="h3 mb-0">{{campains}}</div>
+                    <div class="text-muted small">{{#str}} jobscampains, tool_moodleload {{/str}}</div>
+                </div>
+                <div class="col-4">
+                    <div class="h3 mb-0">{{tests}}</div>
+                    <div class="text-muted small">{{#str}} jobstests, tool_moodleload {{/str}}</div>
+                </div>
+                <div class="col-4">
+                    <div class="h3 mb-0">{{mixes}}</div>
+                    <div class="text-muted small">{{#str}} jobsmixes, tool_moodleload {{/str}}</div>
+                </div>
+            </div>
+            <p class="small text-muted mb-3">
+                <strong>{{#str}} jobswwwroot, tool_moodleload {{/str}}</strong> : {{wwwroot}}
+                {{#hassitenames}}
+                    <br><strong>{{#str}} jobssites, tool_moodleload {{/str}}</strong> :
+                    {{#sitenames}}<span class="badge badge-light border mr-1">{{name}}</span>{{/sitenames}}
+                {{/hassitenames}}
+            </p>
+
+            {{#hasrows}}
+            <div class="table-responsive">
+                <table class="table table-sm table-striped table-hover generaltable mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}} jobid, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} jobname, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} jobtype, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} jobstatus, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} jobinstance, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} jobsite, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} jobsize, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} jobtimestart, tool_moodleload {{/str}}</th>
+                            <th scope="col">{{#str}} jobtimecreated, tool_moodleload {{/str}}</th>
+                            <th scope="col" class="text-right">{{#str}} jobuser, tool_moodleload {{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#rows}}
+                        <tr>
+                            <td>{{id}}</td>
+                            <td style="padding-left: {{indent}}rem;">
+                                {{#ischild}}<span class="text-muted" aria-hidden="true">&#8627;</span> {{/ischild}}{{name}}
+                                {{#hasparent}}<span class="small text-muted">({{#str}} jobparent, tool_moodleload {{/str}} {{parentid}})</span>{{/hasparent}}
+                            </td>
+                            <td><span class="badge {{jobtypeclass}}">{{jobtypelabel}}</span></td>
+                            <td><span class="badge {{statusclass}}">{{statuslabel}}</span></td>
+                            <td class="text-right">{{instanceid}}</td>
+                            <td class="text-right">{{siteid}}</td>
+                            <td class="text-right">{{#hassize}}{{size}}{{/hassize}}{{^hassize}}-{{/hassize}}</td>
+                            <td>{{timestart}}</td>
+                            <td>{{timecreated}}</td>
+                            <td class="text-right">{{userid}}</td>
+                        </tr>
+                        {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+            {{#truncated}}
+                <p class="small text-muted mt-2 mb-0">{{#str}} jobstruncated, tool_moodleload, {{maxjobs}} {{/str}}</p>
+            {{/truncated}}
+            {{/hasrows}}
+            {{^hasrows}}
+                <p class="text-muted mb-0">{{#str}} jobsnone, tool_moodleload {{/str}}</p>
+            {{/hasrows}}
+        </div>
+    </div>
+    {{/jobs}}
+    {{/hasjobs}}
+
+    {{! Link to the test platform, logged in as the owner of this site. }}
+    {{#hasjobs}}
+    <div class="mt-4 mb-2 text-center">
+        <a class="btn btn-primary" href="{{platformurl}}" target="_blank" rel="noopener">
+            <i class="icon fa fa-external-link fa-fw" aria-hidden="true"></i>{{#str}} platformlink, tool_moodleload {{/str}}
+        </a>
+        <p class="small text-muted mt-2 mb-0">{{#str}} platformlink_desc, tool_moodleload {{/str}}</p>
+    </div>
+    {{/hasjobs}}
+</div>
