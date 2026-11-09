@@ -25,6 +25,7 @@ use external_function_parameters;
 use external_multiple_structure;
 use external_single_structure;
 use external_value;
+use core_text;
 
 /**
  * Web service functions preparing the load test material : course backups and users.
@@ -51,6 +52,9 @@ class setup_api extends external_api {
 
     /** @var int Number of enrolment slots (enrol1..enrol4) of the users CSV file. */
     const ENROL_SLOTS = 4;
+
+    /** @var string Default prefix of the idnumbers published to MoodleLoad by get_course_ids(). */
+    const IDNUMBER_PREFIX = 'mdt_';
 
     // Commit.
     /**
@@ -232,6 +236,24 @@ class setup_api extends external_api {
     public static function bulk_create_install_users_parameters(): external_function_parameters {
         return new external_function_parameters([
             'storedfileid' => new external_value(PARAM_INT, 'Id of the committed users CSV file (purpose testusers).'),
+            'offset' => new external_value(
+                PARAM_INT,
+                'Index (from 0) of the first data row to process. The header is not counted.',
+                VALUE_DEFAULT,
+                0
+            ),
+            'limit' => new external_value(
+                PARAM_INT,
+                'Max number of data rows to process in this call. 0 : all the remaining rows.',
+                VALUE_DEFAULT,
+                0
+            ),
+            'keeppasswords' => new external_value(
+                PARAM_BOOL,
+                'If true, the password of an already existing user is left untouched (no costly hashing).',
+                VALUE_DEFAULT,
+                0
+            ),
         ]);
     }
 
@@ -240,27 +262,58 @@ class setup_api extends external_api {
      * Then, for each slot 1 to 4, a row can enrol the user : enrol<n> (enrolment method, installed and enabled),
      * enrolcourse<n> (course shortname), role<n> (role shortname) and groupname<n> (group, created when missing).
      * A failing user or enrolment is reported and does not stop the other rows.
+     * The file can be processed by blocks (offset and limit), so that a call stays short : the caller loops
+     * until 'next' is -1. The operation is idempotent : replaying a block creates nothing twice, and plays again
+     * the enrolments and the groups.
      *
      * @param int $storedfileid id of the committed CSV file.
-     * @return array counts of created, updated and enrolled, and the rows in error.
+     * @param int $offset index (from 0) of the first data row to process.
+     * @param int $limit max number of rows to process, 0 for all the remaining rows.
+     * @param bool $keeppasswords leave the password of existing users untouched.
+     * @return array counts of created, updated and enrolled, the rows in error, and the position in the file.
      */
-    public static function bulk_create_install_users(int $storedfileid): array {
+    public static function bulk_create_install_users(
+        int $storedfileid,
+        int $offset = 0,
+        int $limit = 0,
+        $keeppasswords = false
+    ): array {
         global $CFG;
         require_once($CFG->libdir.'/enrollib.php');
 
         $params = self::validate_parameters(self::bulk_create_install_users_parameters(), [
             'storedfileid' => $storedfileid,
+            'offset' => $offset,
+            'limit' => $limit,
+            'keeppasswords' => $keeppasswords,
         ]);
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability(self::CAPABILITY, $context);
 
         $file = self::get_committed_file($params['storedfileid'], 'testusers');
-        $rows = self::parse_csv($file->get_content());
+        $allrows = self::parse_csv($file->get_content());
 
-        $result = ['created' => 0, 'updated' => 0, 'enrolled' => 0, 'errors' => []];
+        // Rows are keyed by their line number in the file : the block is cut by position, keeping the keys.
+        $total = count($allrows);
+        $start = max(0, $params['offset']);
+        $rows = array_slice($allrows, $start, $params['limit'] > 0 ? $params['limit'] : null, true);
+        $end = $start + count($rows);
+
+        $result = [
+            'created' => 0,
+            'updated' => 0,
+            'enrolled' => 0,
+            'errors' => [],
+            'total' => $total,
+            'processed' => count($rows),
+            'next' => ($end >= $total) ? -1 : $end,
+        ];
         foreach ($rows as $line => $row) {
             try {
+                if (!empty($params['keeppasswords'])) {
+                    $row['keeppassword'] = 1;
+                }
                 $saved = self::save_user($row);
                 $result[$saved->action]++;
             } catch (\moodle_exception $ex) {
@@ -299,10 +352,329 @@ class setup_api extends external_api {
                 ]),
                 'Rows which could not be saved.'
             ),
+            'total' => new external_value(PARAM_INT, 'Number of data rows of the file.'),
+            'processed' => new external_value(PARAM_INT, 'Number of rows processed by this call.'),
+            'next' => new external_value(PARAM_INT, 'Offset of the next block to process, -1 when the file is done.'),
         ]);
     }
 
     // Helpers.
+    // Course ids.
+    /**
+     * Describes the parameters of get_course_ids().
+     * @return external_function_parameters
+     */
+    public static function get_course_ids_parameters(): external_function_parameters {
+        return new external_function_parameters([
+            'courseid' => new external_value(PARAM_INT, 'Id of the course, as returned by app_moodleload_restore_course.'),
+            'prefix' => new external_value(
+                PARAM_RAW_TRIMMED,
+                'Only the objects whose idnumber starts with this prefix are returned. Empty : all the non empty idnumbers.',
+                VALUE_DEFAULT,
+                self::IDNUMBER_PREFIX
+            ),
+        ]);
+    }
+
+    /**
+     * Gets the ids of the objects of a restored course that carry an idnumber (course, activities, groups, groupings).
+     * The idnumbers survive the backup and restore, so the author of a scenario marks the objects MoodleLoad needs
+     * (for instance mtd_forum1) and gets back their ids and context ids, to feed the site variables of the scenario.
+     * Ids are new at each restore : they must be read again after each restoration.
+     * Course sections have no idnumber in Moodle and cannot be published this way.
+     *
+     * @param int $courseid the course.
+     * @param string $prefix idnumber prefix filter. Empty for all.
+     * @return array the flat list of objects, and the idnumbers found more than once.
+     */
+    public static function get_course_ids(int $courseid, string $prefix = self::IDNUMBER_PREFIX): array {
+        global $DB;
+
+        $params = self::validate_parameters(self::get_course_ids_parameters(), [
+            'courseid' => $courseid,
+            'prefix' => $prefix,
+        ]);
+        $context = \context_system::instance();
+        self::validate_context($context);
+        require_capability(self::CAPABILITY, $context);
+
+        $course = $DB->get_record('course', ['id' => $params['courseid']], '*', MUST_EXIST);
+        $coursecontext = \context_course::instance($course->id);
+        require_capability('moodle/course:view', $coursecontext);
+
+        $prefix = $params['prefix'];
+        $objects = [];
+        $add = function (
+            string $type,
+            $idnumber,
+            int $id,
+            int $contextid,
+            string $name,
+            string $modname = '',
+            array $attributes = []
+        ) use (
+            &$objects,
+            $prefix
+        ) {
+            $idnumber = (string)$idnumber;
+            if ($idnumber === '' || ($prefix !== '' && core_text::strpos($idnumber, $prefix) !== 0)) {
+                return;
+            }
+            $objects[] = [
+                'type' => $type,
+                'idnumber' => $idnumber,
+                'id' => $id,
+                'contextid' => $contextid,
+                'name' => $name,
+                'modname' => $modname,
+                'attributes' => self::format_attributes($attributes),
+            ];
+        };
+
+        $add('course', $course->idnumber, (int)$course->id, (int)$coursecontext->id, $course->fullname);
+
+        $modinfo = get_fast_modinfo($course);
+        foreach ($modinfo->cms as $cm) {
+            if (!empty($cm->deletioninprogress)) {
+                continue;
+            }
+            $cmcontext = \context_module::instance($cm->id);
+            $attributes = ((string)$cm->idnumber === '') ? [] : self::get_module_attributes($cm);
+            $add('module', $cm->idnumber, (int)$cm->id, (int)$cmcontext->id, $cm->name, $cm->modname, $attributes);
+        }
+
+        $groups = $DB->get_records('groups', ['courseid' => $course->id], 'id', 'id, idnumber, name');
+        foreach ($groups as $group) {
+            $add('group', $group->idnumber, (int)$group->id, 0, $group->name);
+        }
+
+        $groupings = $DB->get_records('groupings', ['courseid' => $course->id], 'id', 'id, idnumber, name');
+        foreach ($groupings as $grouping) {
+            $add('grouping', $grouping->idnumber, (int)$grouping->id, 0, $grouping->name);
+        }
+
+        // An idnumber must designate one object : those found several times are reported.
+        $counts = [];
+        foreach ($objects as $object) {
+            $counts[$object['idnumber']] = ($counts[$object['idnumber']] ?? 0) + 1;
+        }
+        $duplicates = array_keys(array_filter($counts, fn($count) => $count > 1));
+
+        return ['objects' => $objects, 'duplicates' => array_map('strval', $duplicates)];
+    }
+
+    /**
+     * Turns an associative array of derived values into the key/value list of the web service answer.
+     * @param array $attributes
+     * @return array
+     */
+    protected static function format_attributes(array $attributes): array {
+        $list = [];
+        foreach ($attributes as $key => $value) {
+            $list[] = ['key' => (string)$key, 'value' => (string)$value];
+        }
+        return $list;
+    }
+
+    /**
+     * Values derived from a course module that the scenario needs and that no idnumber can designate, because the
+     * objects behind (SCOs...) are created by the module itself. One resolver by module type.
+     * @param \cm_info $cm
+     * @return array key => value
+     */
+    protected static function get_module_attributes(\cm_info $cm): array {
+        global $DB;
+
+        $attributes = [];
+        switch ($cm->modname) {
+            case 'scorm':
+                $attributes['scorm'] = (int)$cm->instance;
+                // Launchable SCOs only (assets and organizations are not played), in the order of the manifest.
+                $scoes = $DB->get_records(
+                    'scorm_scoes',
+                    ['scorm' => $cm->instance, 'scormtype' => 'sco'],
+                    'sortorder, id',
+                    'id, launch'
+                );
+                $scoes = array_filter($scoes, fn($sco) => trim((string)$sco->launch) !== '');
+                $attributes['scocount'] = count($scoes);
+                if (!empty($scoes)) {
+                    // The package parser stores the first launchable SCO in the scorm record : it is the one the player starts.
+                    $launch = (int)$DB->get_field('scorm', 'launch', ['id' => $cm->instance]);
+                    $attributes['scoid'] = isset($scoes[$launch]) ? $launch : (int)reset($scoes)->id;
+                }
+                break;
+        }
+        return $attributes;
+    }
+
+    /**
+     * Describes the return value of get_course_ids().
+     * @return external_single_structure
+     */
+    public static function get_course_ids_returns(): external_single_structure {
+        return new external_single_structure([
+            'objects' => new external_multiple_structure(
+                new external_single_structure([
+                    'type' => new external_value(PARAM_ALPHA, 'course, module, group or grouping.'),
+                    'idnumber' => new external_value(PARAM_RAW, 'The idnumber of the object.'),
+                    'id' => new external_value(PARAM_INT, 'Id of the object (course id, course module id, group id, grouping id).'),
+                    'contextid' => new external_value(
+                        PARAM_INT,
+                        'Context id of the course or the module. 0 for groups and groupings.'
+                    ),
+                    'name' => new external_value(PARAM_TEXT, 'Name of the object.'),
+                    'modname' => new external_value(
+                        PARAM_ALPHANUMEXT,
+                        'Module type (forum, quiz...) for a module, empty otherwise.'
+                    ),
+                    'attributes' => new external_multiple_structure(
+                        new external_single_structure([
+                            'key' => new external_value(PARAM_ALPHANUMEXT, 'Name of the derived value (scoid...).'),
+                            'value' => new external_value(PARAM_RAW, 'The value.'),
+                        ]),
+                        'Values derived from the object that have no idnumber of their own (the SCO of a SCORM...).',
+                        VALUE_OPTIONAL
+                    ),
+                ]),
+                'Flat list of the objects carrying an idnumber.'
+            ),
+            'duplicates' => new external_multiple_structure(
+                new external_value(PARAM_RAW, 'An idnumber found on several objects.'),
+                'Idnumbers found on several objects : the scenario must fix them.'
+            ),
+        ]);
+    }
+
+    // Course reset.
+
+    /**
+     * Describes the parameters of reset_courses().
+     * @return external_function_parameters
+     */
+    public static function reset_courses_parameters(): external_function_parameters {
+        return new external_function_parameters([
+            'courseids' => new external_multiple_structure(
+                new external_value(PARAM_INT, 'Id of a course to reset.'),
+                'Courses to reset.'
+            ),
+            'unenrol' => new external_value(
+                PARAM_BOOL,
+                'If true, the students are unenrolled, as the reset form does by default.',
+                VALUE_DEFAULT,
+                1
+            ),
+        ]);
+    }
+
+    /**
+     * Resets the user data of courses : the activities, their structure and settings are kept. The options are the
+     * defaults of the Moodle course reset form (events, local role overrides, grades, notes, and the default options
+     * of each activity : attempts, submissions...), plus the unenrolment of the students when asked.
+     * A course which cannot be reset is reported and does not stop the others.
+     *
+     * @param int[] $courseids the courses to reset.
+     * @param bool $unenrol unenrol the students.
+     * @return array the result of each course : error (empty when reset) and the tasks done.
+     */
+    public static function reset_courses(array $courseids, bool $unenrol = true): array {
+        global $DB;
+
+        $params = self::validate_parameters(self::reset_courses_parameters(), [
+            'courseids' => $courseids,
+            'unenrol' => $unenrol,
+        ]);
+        $context = \context_system::instance();
+        self::validate_context($context);
+        require_capability(self::CAPABILITY, $context);
+
+        $results = [];
+        foreach (array_unique($params['courseids']) as $courseid) {
+            $result = ['courseid' => (int)$courseid, 'error' => '', 'items' => []];
+            $course = $DB->get_record('course', ['id' => (int)$courseid]);
+            if (!$course || (int)$course->id === SITEID) {
+                $result['error'] = get_string('setupcoursenotfound', 'tool_moodleload', (string)$courseid);
+                $results[] = $result;
+                continue;
+            }
+            $coursecontext = \context_course::instance($course->id);
+            if (!has_capability('moodle/course:reset', $coursecontext)) {
+                $result['error'] = get_string('nopermissions', 'error', 'moodle/course:reset');
+                $results[] = $result;
+                continue;
+            }
+
+            $data = self::reset_defaults($course);
+            $data->id = (int)$course->id;
+            $data->courseid = (int)$course->id;
+            $data->reset_start_date_old = $course->startdate;
+            $data->reset_end_date_old = $course->enddate;
+            $data->unenrol_users = $params['unenrol'] ? array_keys(get_archetype_roles('student')) : [];
+
+            foreach (reset_course_userdata($data) as $item) {
+                $result['items'][] = [
+                    'component' => (string)$item['component'],
+                    'item' => (string)$item['item'],
+                    'error' => ($item['error'] === false) ? '' : (string)$item['error'],
+                ];
+            }
+            $results[] = $result;
+        }
+        return ['courses' => $results];
+    }
+
+    /**
+     * The default options of the course reset form : the general ones, then those each activity declares.
+     * @param \stdClass $course the course.
+     * @return \stdClass the options.
+     */
+    protected static function reset_defaults(\stdClass $course): \stdClass {
+        global $CFG, $DB;
+
+        $defaults = [
+            'reset_events' => 1,
+            'reset_roles_local' => 1,
+            'reset_gradebook_grades' => 1,
+            'reset_notes' => 1,
+        ];
+        foreach ($DB->get_records('modules') as $module) {
+            $modfile = $CFG->dirroot.'/mod/'.$module->name.'/lib.php';
+            $function = $module->name.'_reset_course_form_defaults';
+            if (!file_exists($modfile)) {
+                continue;
+            }
+            include_once($modfile);
+            if (function_exists($function) && ($moddefaults = $function($course))) {
+                $defaults = $defaults + $moddefaults;
+            }
+        }
+        return (object)$defaults;
+    }
+
+    /**
+     * Describes the return value of reset_courses().
+     * @return external_single_structure
+     */
+    public static function reset_courses_returns(): external_single_structure {
+        return new external_single_structure([
+            'courses' => new external_multiple_structure(
+                new external_single_structure([
+                    'courseid' => new external_value(PARAM_INT, 'Id of the course.'),
+                    'error' => new external_value(PARAM_TEXT, 'Why the course was not reset, empty otherwise.'),
+                    'items' => new external_multiple_structure(
+                        new external_single_structure([
+                            'component' => new external_value(PARAM_TEXT, 'Component of the task.'),
+                            'item' => new external_value(PARAM_TEXT, 'Task of the reset.'),
+                            'error' => new external_value(PARAM_TEXT, 'Error of the task, empty when done.'),
+                        ]),
+                        'Tasks of the reset.'
+                    ),
+                ]),
+                'Result of each course.'
+            ),
+        ]);
+    }
+
     /**
      * Gets a committed file, checking it is in the expected file area of the system context.
      *
@@ -406,6 +778,8 @@ class setup_api extends external_api {
      */
     protected static function save_user(array $row): \stdClass {
         global $CFG, $DB;
+        // The functions user_create_user() and user_update_user() are not loaded by default.
+        require_once($CFG->dirroot.'/user/lib.php');
 
         $username = \core_text::strtolower($row['username']);
         if ($username === '') {
@@ -431,10 +805,11 @@ class setup_api extends external_api {
         $password = $row['password'] ?? '';
 
         if ($existing) {
-            if ($password !== '') {
+            $updatepassword = ($password !== '') && empty($row['keeppassword']);
+            if ($updatepassword) {
                 $user->password = $password;
             }
-            user_update_user($user, $password !== '', false);
+            user_update_user($user, $updatepassword, false);
             return (object)['action' => 'updated', 'userid' => (int)$existing->id];
         }
 
@@ -462,7 +837,8 @@ class setup_api extends external_api {
             throw new \moodle_exception('setupenrolmethod', 'tool_moodleload', '', $enrolname);
         }
 
-        $shortname = trim($row['enrolcourse'.$slot] ?? '');
+        // The course column is named enrolcourse<n>, or course<n> as well.
+        $shortname = trim($row['enrolcourse'.$slot] ?? ($row['course'.$slot] ?? ''));
         $course = ($shortname !== '') ? $DB->get_record('course', ['shortname' => $shortname]) : false;
         if (!$course || (int)$course->id === SITEID) {
             throw new \moodle_exception('setupcoursenotfound', 'tool_moodleload', '', $shortname);

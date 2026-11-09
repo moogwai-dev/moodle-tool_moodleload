@@ -134,7 +134,7 @@ class provisioning {
             return;
         }
 
-        $name = get_string('moodleloadcategoryname', self::COMPONENT, null, $CFG->lang);
+        $name = get_string_manager()->get_string('moodleloadcategoryname', self::COMPONENT, null, $CFG->lang);
         $existing = $DB->get_record('course_categories', ['name' => $name, 'parent' => 0]);
         if ($existing) {
             set_config('provisionedcategoryid', $existing->id, self::COMPONENT);
@@ -297,14 +297,29 @@ class provisioning {
             return null;
         }
 
-        return \core_external\util::generate_token(
+        $name = get_string('initialtokenname', self::COMPONENT);
+        if (class_exists('\core_external\util')) {
+            return \core_external\util::generate_token(
+                EXTERNAL_TOKEN_PERMANENT,
+                $service,
+                (int)$user->id,
+                \context_system::instance(),
+                strtotime(self::TOKENLIFETIME),
+                '',
+                $name
+            );
+        }
+
+        // Moodle 4.1 has no core_external\util : the token is created by the legacy function, then named.
+        $token = \external_generate_token(
             EXTERNAL_TOKEN_PERMANENT,
-            $service,
+            (int)$service->id,
             (int)$user->id,
-            \context_system::instance(),
+            \context_system::instance()->id,
             strtotime(self::TOKENLIFETIME),
-            '',
-            get_string('initialtokenname', self::COMPONENT)
+            ''
         );
+        $DB->set_field('external_tokens', 'name', $name, ['token' => $token]);
+        return $token;
     }
 }

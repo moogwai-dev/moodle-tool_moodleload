@@ -17,11 +17,17 @@
 /**
  * Monitoring dashboard for tool_moodleload.
  *
- * Displays the host metrics (CPU, memory, load averages, process count, network I/O) of the Moodle server.
- * The first snapshot is rendered by the server, then the amd module tool_moodleload/dashboard refreshes it
- * through the tool_moodleload_get_metrics web service, without reloading the page.
+ * Displays real-time host metrics (CPU, memory, load averages, process count,
+ * network I/O) directly in the Moodle UI.  The page auto-refreshes every
+ * few seconds via a lightweight JavaScript poller that calls the web-service
+ * endpoint and updates the DOM without a full page reload.
  *
- * Access is controlled by the tool/moodleload:readmetrics capability.
+ * Future extensions (planned):
+ *   - Summary data for the designated load-test admin account
+ *     (last login, active sessions, running test campaigns).
+ *   - Historical sparklines using the MUC ring-buffer of past readings.
+ *
+ * Access is controlled by the tool_moodleload:readmetrics capability.
  *
  * @package   tool_moodleload
  * @copyright 2026 Valery Fremaux <valery.fremaux@gmail.com>

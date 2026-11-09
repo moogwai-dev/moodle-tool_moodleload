@@ -33,6 +33,7 @@ $string['cache_ttl'] = 'CPU snapshot cache TTL (seconds)';
 $string['cache_ttl_desc'] = 'How long (in seconds) the CPU usage snapshot is kept in the Moodle Universal Cache between two metric requests. A shorter value gives more accurate deltas but increases /proc read frequency. Default: 5 seconds.';
 $string['capacity'] = 'Session capacity';
 $string['capacityfree'] = '{$a->free} free of {$a->max} slots';
+$string['dashboardlink'] = 'MoodleLoad load tester: host metrics (CPU, memory, load, network)';
 $string['dashboard_autopolling'] = 'Auto-refreshing every {$a->interval} s.';
 $string['dashboard_intro'] = 'Live host metrics for the Moodle server under test.';
 $string['dashboard_last_updated'] = 'Last updated:';

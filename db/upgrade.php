@@ -41,5 +41,11 @@ function xmldb_tool_moodleload_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026102202, 'tool', 'moodleload');
     }
 
+    if ($oldversion < 2026110502) {
+        // The course reset web service comes with this version : the services descriptions are updated.
+        \tool_moodleload\local\provisioning::install();
+        upgrade_plugin_savepoint(true, 2026110502, 'tool', 'moodleload');
+    }
+
     return true;
 }

@@ -147,4 +147,12 @@ if ($hassiteconfig) {
         new moodle_url('/admin/tool/moodleload/view.php'),
         'moodle/site:config'
     ));
+
+    // Host metrics dashboard (CPU, memory, load, network), next to the status view.
+    $ADMIN->add('development', new admin_externalpage(
+        'tool_moodleload_dashboard',
+        new lang_string('dashboardlink', 'tool_moodleload'),
+        new moodle_url('/admin/tool/moodleload/index.php'),
+        'tool/moodleload:readmetrics'
+    ));
 }

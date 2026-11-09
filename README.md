@@ -211,9 +211,11 @@ tool/moodleload:setuptests (manager archetype) :
   of the same purpose.
 - app_moodleload_restore_course(storedfileid, categoryid) : restores a committed course backup into the category. A
   course with the same shortname is deleted first.
-- app_moodleload_bulk_create_install_users(storedfileid) : creates or updates the users of a committed CSV file (columns
+- app_moodleload_bulk_create_install_users(storedfileid, offset = 0, limit = 0, keeppasswords = 0) : creates or updates the users of a committed CSV file (columns
   username, firstname, lastname, email required ; password, city, country optional ; separator ; or ,). Matched on
-  username. Returns created, updated and the rows in error.
+  username. Returns created, updated and the rows in error, and the position in the file (total, processed, next: the
+  offset of the next block, -1 when done) : a big file is processed by blocks of `limit` rows. keeppasswords leaves the
+  password of existing users untouched.
 Upgrade needed.
 
 4.5.010 - 2026-10-22
@@ -228,3 +230,10 @@ The user is enrolled in each course with the role, and added to the group. When 
 the method, a default instance is added. A failing enrolment is reported with its line and does not stop the others ;
 the user of the row is still created or updated. The result gives the number of enrolments made (enrolled).
 
+4.5.011 - 2026-10-25
+New web service function app_moodleload_get_course_ids(courseid, prefix), on the Moodle Load Monitor service, capability
+tool/moodleload:setuptests. Returns the flat list of the objects of a (restored) course that carry an idnumber starting
+with the prefix (default `mtd_`, empty prefix for every non empty idnumber) : the course, the activities, the groups and
+the groupings, each with type, idnumber, id, contextid (course and modules), name and modname. The idnumbers found on
+several objects are listed in `duplicates`. The ids are new at each restore : read them again after each restoration.
+Course sections have no idnumber in Moodle and are not published. Upgrade needed.

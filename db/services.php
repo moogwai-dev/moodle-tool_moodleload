@@ -89,6 +89,36 @@ $functions = [
         'capabilities'  => 'tool/moodleload:setuptests',
     ],
 
+    'app_moodleload_get_course_ids' => [
+        'classname'     => 'tool_moodleload\\external\\setup_api',
+        'methodname'    => 'get_course_ids',
+        'description'   => 'Gets the ids and context ids of the objects of a restored course that carry an idnumber.',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+
+    'app_moodleload_reset_courses' => [
+        'classname'     => 'tool_moodleload\\external\\setup_api',
+        'methodname'    => 'reset_courses',
+        'description'   => 'Resets the user data of courses (activities and structure kept), with the defaults of the course reset form.',
+        'type'          => 'write',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+
+    'app_moodleload_get_function_definitions' => [
+        'classname'     => 'tool_moodleload\\external\\wsdoc_api',
+        'methodname'    => 'get_function_definitions',
+        'description'   => 'Describes the parameters of web service functions (types, required, structures), for the web service steps of MoodleLoad.',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:setuptests',
+    ],
+
     'app_moodleload_bulk_create_install_users' => [
         'classname'     => 'tool_moodleload\\external\\setup_api',
         'methodname'    => 'bulk_create_install_users',
@@ -122,6 +152,15 @@ $services = [
             'app_moodleload_commit',
             'app_moodleload_restore_course',
             'app_moodleload_bulk_create_install_users',
+            'app_moodleload_get_course_ids',
+            'app_moodleload_reset_courses',
+            // Discovery of the functions the token can call, and of their parameters (web service steps).
+            'core_webservice_get_site_info',
+            'app_moodleload_get_function_definitions',
+            // Standard functions used by MoodleLoad to prepare a test (existence and enrolment checks).
+            'core_course_get_courses_by_field',
+            'core_user_get_users_by_field',
+            'core_enrol_get_users_courses',
         ],
         /*
          * 0 = unrestricted (any authorised user may create a token).
