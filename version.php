@@ -31,10 +31,11 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'tool_moodleload';   // Frankenstyle name.
 $plugin->version   = 2026110502;          // YYYYMMDDXX – bump on every release.
-$plugin->requires  = 2023100900;          // Minimum Moodle core version (4.3).
+$plugin->requires  = 2025100603;          // Minimum Moodle core version (5.1).
 $plugin->maturity  = MATURITY_ALPHA;      // Change to MATURITY_STABLE before marketplace submission.
-$plugin->release   = '4.5.0015';
+$plugin->release   = '5.1.0015';
+$plugin->supported = [501, 503];
 
 // Non moodle attributes.
-$plugin->codeincrement = '4.5.0015';
+$plugin->codeincrement = '5.1.0015';
 $plugin->privacy = 'public';
