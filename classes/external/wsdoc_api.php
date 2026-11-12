@@ -129,7 +129,10 @@ class wsdoc_api extends external_api {
             return $node;
         }
 
-        if ($desc instanceof \core_external\external_function_parameters || $desc instanceof \core_external\external_single_structure) {
+        if (
+            $desc instanceof \core_external\external_function_parameters ||
+            $desc instanceof \core_external\external_single_structure
+        ) {
             $node['type'] = 'object';
             $node['children'] = [];
             foreach ($desc->keys as $key => $child) {
