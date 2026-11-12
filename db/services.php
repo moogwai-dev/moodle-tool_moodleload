@@ -82,7 +82,8 @@ $functions = [
     'app_moodleload_restore_course' => [
         'classname'     => 'tool_moodleload\\external\\setup_api',
         'methodname'    => 'restore_course',
-        'description'   => 'Restores a committed course backup into a category, replacing the course of the same shortname.',
+        'description'   => 'Restores a committed course backup into a category, '.
+            'replacing the course of the same shortname.',
         'type'          => 'write',
         'loginrequired' => true,
         'ajax'          => false,
@@ -102,7 +103,8 @@ $functions = [
     'app_moodleload_reset_courses' => [
         'classname'     => 'tool_moodleload\\external\\setup_api',
         'methodname'    => 'reset_courses',
-        'description'   => 'Resets the user data of courses (activities and structure kept), with the defaults of the course reset form.',
+        'description'   => 'Resets the user data of courses (activities and structure kept), '.
+            'with the defaults of the course reset form.',
         'type'          => 'write',
         'loginrequired' => true,
         'ajax'          => false,
@@ -112,7 +114,8 @@ $functions = [
     'app_moodleload_get_function_definitions' => [
         'classname'     => 'tool_moodleload\\external\\wsdoc_api',
         'methodname'    => 'get_function_definitions',
-        'description'   => 'Describes the parameters of web service functions (types, required, structures), for the web service steps of MoodleLoad.',
+        'description'   => 'Describes the parameters of web service functions (types, required, '.
+            'structures), for the web service steps of MoodleLoad.',
         'type'          => 'read',
         'loginrequired' => true,
         'ajax'          => false,
