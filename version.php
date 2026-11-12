@@ -20,11 +20,13 @@
  * This admin tool exposes a Moodle web-service endpoint that collects
  * real-time system metrics (CPU load, memory usage) from the host running
  * Moodle, so that external load-testing tools (e.g. Moogwai) can monitor
- * server health during a test run.
+ * server health during a test run. It also expose webservice allowing the test tool
+ * to install test material and test users in moodle.
  *
- * @package   tool_moodleload
- * @copyright 2026 Valery Fremaux <valery.fremaux@gmail.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package     tool_moodleload
+ * @author      2026 Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2026 Valery Fremaux <https://www.activeprolearn.com>
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -32,7 +34,7 @@ defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'tool_moodleload';   // Frankenstyle name.
 $plugin->version   = 2026110502;          // YYYYMMDDXX – bump on every release.
 $plugin->requires  = 2025100603;          // Minimum Moodle core version (5.1).
-$plugin->maturity  = MATURITY_ALPHA;      // Change to MATURITY_STABLE before marketplace submission.
+$plugin->maturity  = MATURITY_RC;      // Change to MATURITY_STABLE before marketplace submission.
 $plugin->release   = '5.1.0015';
 $plugin->supported = [501, 503];
 
