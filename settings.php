@@ -134,6 +134,25 @@ if ($hassiteconfig) {
         ]
     ));
 
+    // Technical environment shared with MoodleLoad for the analysis of load tests (all disabled by default).
+    $settings->add(new admin_setting_heading(
+        'tool_moodleload/envshareheading',
+        new lang_string('envshareheading', 'tool_moodleload'),
+        new lang_string(
+            'envshareheading_desc',
+            'tool_moodleload',
+            (new moodle_url('/admin/tool/moodleload/environment.php'))->out(false)
+        )
+    ));
+    foreach (\tool_moodleload\environment::CATEGORIES as $category) {
+        $settings->add(new admin_setting_configcheckbox(
+            'tool_moodleload/envshare_' . $category,
+            new lang_string('envshare_' . $category, 'tool_moodleload'),
+            new lang_string('envshare_' . $category . '_desc', 'tool_moodleload'),
+            0
+        ));
+    }
+
     // Register the settings page in the admin tree.
     $ADMIN->add('tools', $settings);
 
@@ -145,6 +164,14 @@ if ($hassiteconfig) {
         'tool_moodleload_status',
         new lang_string('statuslink', 'tool_moodleload'),
         new moodle_url('/admin/tool/moodleload/view.php'),
+        'moodle/site:config'
+    ));
+
+    // Preview of the technical environment that can be shared with MoodleLoad.
+    $ADMIN->add('development', new admin_externalpage(
+        'tool_moodleload_environment',
+        new lang_string('envpreview', 'tool_moodleload'),
+        new moodle_url('/admin/tool/moodleload/environment.php'),
         'moodle/site:config'
     ));
 
