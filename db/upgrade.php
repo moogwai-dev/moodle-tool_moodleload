@@ -47,5 +47,11 @@ function xmldb_tool_moodleload_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026110502, 'tool', 'moodleload');
     }
 
+    if ($oldversion < 2026111300) {
+        // The environment web service (tool_moodleload_get_environment) comes with this version.
+        \tool_moodleload\local\provisioning::install();
+        upgrade_plugin_savepoint(true, 2026111300, 'tool', 'moodleload');
+    }
+
     return true;
 }
