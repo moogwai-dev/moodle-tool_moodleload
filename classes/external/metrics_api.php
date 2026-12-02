@@ -31,6 +31,8 @@ namespace tool_moodleload\external;
 
 defined('MOODLE_INTERNAL') || die();
 
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
+
 require_once("{$CFG->libdir}/externallib.php");
 
 use core_external\external_api;
@@ -43,6 +45,10 @@ use context_system;
 
 /**
  * External API class exposing host system metrics over Moodle web services.
+ *
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+ * @SuppressWarnings(PHPMD.NPathComplexity)
+ * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
  */
 class metrics_api extends external_api {
     // Parameter description.
@@ -96,6 +102,7 @@ class metrics_api extends external_api {
             'cpu_percent' => ($cpu !== null && $cpu >= 0) ? $cpu : -1.0,
             'error'       => $collector->lasterror ?? '',
             'hostname'    => substr((string)(gethostname() ?: ''), 0, 64),
+            'nodeid'      => \tool_moodleload\local\node::get_id(),
         ];
 
         $result['memory'] = $memory ? [
@@ -207,6 +214,12 @@ class metrics_api extends external_api {
             'hostname' => new external_value(
                 PARAM_TEXT,
                 'Name of the host that produced the snapshot (cluster nodes).',
+                VALUE_OPTIONAL,
+                ''
+            ),
+            'nodeid' => new external_value(
+                PARAM_ALPHANUM,
+                'Stable id of the node that produced the snapshot (salted hash of the host name).',
                 VALUE_OPTIONAL,
                 ''
             ),

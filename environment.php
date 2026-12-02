@@ -54,6 +54,14 @@ foreach (\tool_moodleload\environment::CATEGORIES as $category) {
     if ($category === 'runtime') {
         // Live counters, computed for the preview whatever the setting.
         $data = \tool_moodleload\environment::runtime_counters(true);
+    } else if ($category === 'pageprobe') {
+        // Headers added to the requests of the injectors (values of this page as an example).
+        $data = [
+            'X-Moodleload-Node' => \tool_moodleload\local\node::get_id(),
+            'X-Moodleload-Mem' => memory_get_peak_usage(),
+            'X-Moodleload-Time' => round((microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']) * 1000),
+            'X-Moodleload-Db' => $DB->perf_get_queries(),
+        ];
     } else {
         $data = $snapshot['categories'][$category] ?? [];
     }

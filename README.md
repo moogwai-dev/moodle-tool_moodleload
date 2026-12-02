@@ -252,3 +252,11 @@ get_course_ids() now also returns `shortname` for the course object (empty for t
 4.5.0021 - 2026-11-23
 reset_courses() loads course/lib.php : the reset of the activities failed with "Call to undefined function
 course_module_bulk_update_calendar_events()" when the function was called by a web service.
+
+4.5.0022 - 2026-12-01
+Cluster nodes and page probe. get_metrics (and the versions category of the environment) now returns `nodeid`, a stable
+salted hash of the host name, so that MoodleLoad can attribute each metrics sample to the node of a cluster that served
+it. New shared category "pageprobe" (setting envshare_pageprobe, disabled by default): on the requests of the injectors
+only (X-Moodleload-Probe request header), the response gets X-Moodleload-Node, X-Moodleload-Mem (peak memory, bytes),
+X-Moodleload-Time (PHP time, ms) and X-Moodleload-Db (database queries). The page is buffered to add the last three
+headers at its end (core\hook\after_config, legacy callback for Moodle 4.3). Version bump to register the hook.

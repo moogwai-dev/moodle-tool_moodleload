@@ -39,7 +39,6 @@ use tool_moodleload\environment;
  * Returns the environment snapshot, limited to the categories the administrator shares (none by default).
  */
 class environment_api extends external_api {
-
     /**
      * Parameters.
      * @return external_function_parameters

@@ -441,7 +441,17 @@ class setup_api extends external_api {
             ];
         };
 
-        $add('course', $course->idnumber, (int)$course->id, (int)$coursecontext->id, $course->fullname, '', [], 0, $course->shortname);
+        $add(
+            'course',
+            $course->idnumber,
+            (int)$course->id,
+            (int)$coursecontext->id,
+            $course->fullname,
+            '',
+            [],
+            0,
+            $course->shortname
+        );
 
         $modinfo = get_fast_modinfo($course);
         foreach ($modinfo->cms as $cm) {
@@ -450,7 +460,16 @@ class setup_api extends external_api {
             }
             $cmcontext = \context_module::instance($cm->id);
             $attributes = ((string)$cm->idnumber === '') ? [] : self::get_module_attributes($cm);
-            $add('module', $cm->idnumber, (int)$cm->id, (int)$cmcontext->id, $cm->name, $cm->modname, $attributes, (int)$cm->instance);
+            $add(
+                'module',
+                $cm->idnumber,
+                (int)$cm->id,
+                (int)$cmcontext->id,
+                $cm->name,
+                $cm->modname,
+                $attributes,
+                (int)$cm->instance
+            );
         }
 
         $groups = $DB->get_records('groups', ['courseid' => $course->id], 'id', 'id, idnumber, name');
