@@ -35,6 +35,7 @@
  * @copyright 2026 Valery Fremaux <valery.fremaux@gmail.com>
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace tool_moodleload;
 
 // phpcs:disable moodle.Commenting.ValidTags.Invalid

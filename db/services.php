@@ -74,6 +74,18 @@ $functions = [
         'capabilities'  => 'tool/moodleload:readmetrics',
     ],
 
+    // Technical environment of the site, limited to the categories the administrator shares (none by default).
+    'tool_moodleload_get_environment' => [
+        'classname'     => 'tool_moodleload\\external\\environment_api',
+        'methodname'    => 'get_environment',
+        'description'   => 'Technical environment of the site (versions, Moodle, PHP, database), limited to the '.
+            'categories the administrator shares, for the analysis of load tests.',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:readmetrics',
+    ],
+
     'app_moodleload_commit' => [
         'classname'     => 'tool_moodleload\\external\\setup_api',
         'methodname'    => 'commit',
@@ -157,6 +169,7 @@ $services = [
         'functions'     => [
             'tool_moodleload_get_metrics',
             'tool_moodleload_authorize_load',
+            'tool_moodleload_get_environment',
             'app_moodleload_commit',
             'app_moodleload_restore_course',
             'app_moodleload_bulk_create_install_users',

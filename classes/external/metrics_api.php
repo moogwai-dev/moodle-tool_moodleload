@@ -31,18 +31,24 @@ namespace tool_moodleload\external;
 
 defined('MOODLE_INTERNAL') || die();
 
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
+
 require_once("{$CFG->libdir}/externallib.php");
 
-use external_api;
-use external_function_parameters;
-use external_multiple_structure;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
 use tool_moodleload\metrics;
 use context_system;
 
 /**
  * External API class exposing host system metrics over Moodle web services.
+ *
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+ * @SuppressWarnings(PHPMD.NPathComplexity)
+ * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
  */
 class metrics_api extends external_api {
     // Parameter description.
@@ -96,6 +102,7 @@ class metrics_api extends external_api {
             'cpu_percent' => ($cpu !== null && $cpu >= 0) ? $cpu : -1.0,
             'error'       => $collector->lasterror ?? '',
             'hostname'    => substr((string)(gethostname() ?: ''), 0, 64),
+            'nodeid'      => \tool_moodleload\local\node::get_id(),
         ];
 
         $result['memory'] = $memory ? [
@@ -137,6 +144,12 @@ class metrics_api extends external_api {
             }
         }
         $result['network'] = $netlist;
+
+        // Live counters (PHP-FPM, database), only when the administrator shares the runtime category.
+        $runtime = \tool_moodleload\environment::runtime_counters();
+        if ($runtime !== null) {
+            $result['runtime'] = $runtime;
+        }
 
         return $result;
     }
@@ -204,6 +217,30 @@ class metrics_api extends external_api {
                 VALUE_OPTIONAL,
                 ''
             ),
+            'nodeid' => new external_value(
+                PARAM_ALPHANUM,
+                'Stable id of the node that produced the snapshot (salted hash of the host name).',
+                VALUE_OPTIONAL,
+                ''
+            ),
+            'runtime' => new external_single_structure([
+                'fpm_active' => new external_value(PARAM_INT, 'PHP-FPM active processes. -1 if unavailable.'),
+                'fpm_idle' => new external_value(PARAM_INT, 'PHP-FPM idle processes. -1 if unavailable.'),
+                'fpm_total' => new external_value(PARAM_INT, 'PHP-FPM total processes. -1 if unavailable.'),
+                'fpm_queue' => new external_value(PARAM_INT, 'PHP-FPM listen queue. -1 if unavailable.'),
+                'fpm_maxchildren' => new external_value(
+                    PARAM_INT,
+                    'PHP-FPM max children reached (cumulative). -1 if unavailable.'
+                ),
+                'fpm_slow' => new external_value(PARAM_INT, 'PHP-FPM slow requests (cumulative). -1 if unavailable.'),
+                'db_threads' => new external_value(PARAM_INT, 'Database connections. -1 if unavailable.'),
+                'db_running' => new external_value(PARAM_INT, 'Database active queries. -1 if unavailable.'),
+                'db_queries' => new external_value(
+                    PARAM_INT,
+                    'Database queries (MySQL) or transactions (PostgreSQL), cumulative. -1 if unavailable.'
+                ),
+                'db_slow' => new external_value(PARAM_INT, 'Database slow queries (MySQL), cumulative. -1 if unavailable.'),
+            ], 'Live counters, present only when the administrator shares the runtime category.', VALUE_OPTIONAL),
         ]);
     }
 }

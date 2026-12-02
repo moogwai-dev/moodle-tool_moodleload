@@ -20,12 +20,17 @@
 
 namespace tool_moodleload\external;
 
-use external_api;
-use external_function_parameters;
-use external_multiple_structure;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
 use core_text;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once($CFG->dirroot.'/course/lib.php');
+
 
 /**
  * Web service functions preparing the load test material : course backups and users.
@@ -205,6 +210,7 @@ class setup_api extends external_api {
             }
             $controller->execute_plan();
             $controller->destroy();
+            self::restore_course_idnumber($courseid, $backuppath);
         } finally {
             fulldelete($backuppath);
         }
@@ -411,7 +417,9 @@ class setup_api extends external_api {
             int $contextid,
             string $name,
             string $modname = '',
-            array $attributes = []
+            array $attributes = [],
+            int $instanceid = 0,
+            string $shortname = ''
         ) use (
             &$objects,
             $prefix
@@ -427,11 +435,23 @@ class setup_api extends external_api {
                 'contextid' => $contextid,
                 'name' => $name,
                 'modname' => $modname,
+                'instanceid' => $instanceid,
+                'shortname' => $shortname,
                 'attributes' => self::format_attributes($attributes),
             ];
         };
 
-        $add('course', $course->idnumber, (int)$course->id, (int)$coursecontext->id, $course->fullname);
+        $add(
+            'course',
+            $course->idnumber,
+            (int)$course->id,
+            (int)$coursecontext->id,
+            $course->fullname,
+            '',
+            [],
+            0,
+            $course->shortname
+        );
 
         $modinfo = get_fast_modinfo($course);
         foreach ($modinfo->cms as $cm) {
@@ -440,7 +460,16 @@ class setup_api extends external_api {
             }
             $cmcontext = \context_module::instance($cm->id);
             $attributes = ((string)$cm->idnumber === '') ? [] : self::get_module_attributes($cm);
-            $add('module', $cm->idnumber, (int)$cm->id, (int)$cmcontext->id, $cm->name, $cm->modname, $attributes);
+            $add(
+                'module',
+                $cm->idnumber,
+                (int)$cm->id,
+                (int)$cmcontext->id,
+                $cm->name,
+                $cm->modname,
+                $attributes,
+                (int)$cm->instance
+            );
         }
 
         $groups = $DB->get_records('groups', ['courseid' => $course->id], 'id', 'id, idnumber, name');
@@ -528,6 +557,18 @@ class setup_api extends external_api {
                         PARAM_ALPHANUMEXT,
                         'Module type (forum, quiz...) for a module, empty otherwise.'
                     ),
+                    'instanceid' => new external_value(
+                        PARAM_INT,
+                        'Id of the module instance (id in the table of the module, e.g. forum.id) for a module, 0 otherwise.',
+                        VALUE_DEFAULT,
+                        0
+                    ),
+                    'shortname' => new external_value(
+                        PARAM_RAW,
+                        'Shortname of the course for a course object, empty otherwise.',
+                        VALUE_DEFAULT,
+                        ''
+                    ),
                     'attributes' => new external_multiple_structure(
                         new external_single_structure([
                             'key' => new external_value(PARAM_ALPHANUMEXT, 'Name of the derived value (scoid...).'),
@@ -578,7 +619,9 @@ class setup_api extends external_api {
      * @return array the result of each course : error (empty when reset) and the tasks done.
      */
     public static function reset_courses(array $courseids, bool $unenrol = true): array {
-        global $DB;
+        global $CFG, $DB;
+        // The reset of the activities uses functions of the course library (course_module_bulk_update_calendar_events...),
+        // not loaded by a web service request.
 
         $params = self::validate_parameters(self::reset_courses_parameters(), [
             'courseids' => $courseids,
@@ -694,6 +737,29 @@ class setup_api extends external_api {
             throw new \moodle_exception('setupnofile', 'tool_moodleload');
         }
         return $file;
+    }
+
+    /**
+     * Keeps the idnumber of the course : a restore into a course created beforehand does not set it (the course is created
+     * with an empty one). It is read in course/course.xml and applied unless another course already carries it.
+     *
+     * @param int $courseid restored course.
+     * @param string $path directory of the extracted backup.
+     */
+    protected static function restore_course_idnumber(int $courseid, string $path): void {
+        global $DB;
+
+        $xmlfile = $path.'/course/course.xml';
+        $xml = is_readable($xmlfile) ? simplexml_load_file($xmlfile, null, LIBXML_NONET) : false;
+        if ($xml === false) {
+            return;
+        }
+        $idnumber = trim((string)$xml->idnumber);
+        if ($idnumber === '' || $DB->record_exists_select('course', 'idnumber = ? AND id <> ?', [$idnumber, $courseid])) {
+            return;
+        }
+        $DB->set_field('course', 'idnumber', $idnumber, ['id' => $courseid]);
+        rebuild_course_cache($courseid, true);
     }
 
     /**

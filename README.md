@@ -237,3 +237,26 @@ with the prefix (default `mtd_`, empty prefix for every non empty idnumber) : th
 the groupings, each with type, idnumber, id, contextid (course and modules), name and modname. The idnumbers found on
 several objects are listed in `duplicates`. The ids are new at each restore : read them again after each restoration.
 Course sections have no idnumber in Moodle and are not published. Upgrade needed.
+
+4.5.0018 - 2026-11-19
+get_course_ids() now also returns `instanceid` for the modules carrying a prefixed idnumber (mdt_) : the id of the
+module instance in its own table (forum.id, quiz.id...), needed by some web services. 0 for the other objects.
+
+4.5.0019 - 2026-11-23
+restore_course() keeps the idnumber of the course : the course is created empty before the restore, and the idnumber
+of course/course.xml was not applied. It is now set after the restore, unless another course already carries it.
+
+4.5.0020 - 2026-11-23
+get_course_ids() now also returns `shortname` for the course object (empty for the other objects).
+
+4.5.0021 - 2026-11-23
+reset_courses() loads course/lib.php : the reset of the activities failed with "Call to undefined function
+course_module_bulk_update_calendar_events()" when the function was called by a web service.
+
+4.5.0022 - 2026-12-01
+Cluster nodes and page probe. get_metrics (and the versions category of the environment) now returns `nodeid`, a stable
+salted hash of the host name, so that MoodleLoad can attribute each metrics sample to the node of a cluster that served
+it. New shared category "pageprobe" (setting envshare_pageprobe, disabled by default): on the requests of the injectors
+only (X-Moodleload-Probe request header), the response gets X-Moodleload-Node, X-Moodleload-Mem (peak memory, bytes),
+X-Moodleload-Time (PHP time, ms) and X-Moodleload-Db (database queries). The page is buffered to add the last three
+headers at its end (core\hook\after_config, legacy callback for Moodle 4.3). Version bump to register the hook.
