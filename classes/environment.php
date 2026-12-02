@@ -27,6 +27,7 @@ namespace tool_moodleload;
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 use Throwable;
 
@@ -43,11 +44,18 @@ use Throwable;
  *   site size ;
  * - php : selected ini settings, extensions, OPcache and APCu statistics ;
  * - database : selected server variables and status counters, largest tables ;
- * - runtime : live counters added to the metrics during a test (PHP-FPM pool, database connections and queries).
+ * - runtime : live counters added to the metrics during a test (PHP-FPM pool, database connections and queries) ;
+ * - pageprobe : node id, peak memory, PHP time and database queries of each request of the injectors, as response
+ *   headers (see \tool_moodleload\local\node).
+ *
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+ * @SuppressWarnings(PHPMD.NPathComplexity)
+ * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
  */
 class environment {
     /** Shareable categories. */
-    const CATEGORIES = ['versions', 'moodle', 'php', 'database', 'runtime'];
+    const CATEGORIES = ['versions', 'moodle', 'php', 'database', 'runtime', 'pageprobe'];
 
     /** Max length of a check summary. */
     const SUMMARY_MAXLEN = 200;
@@ -169,6 +177,7 @@ class environment {
             'moodlebranch' => (string) ($CFG->branch ?? ''),
             'php' => PHP_VERSION,
             'phpsapi' => PHP_SAPI,
+            'nodeid' => \tool_moodleload\local\node::get_id(),
             'os' => PHP_OS_FAMILY,
             'webserver' => substr($server, 0, 64),
             'dbfamily' => $DB->get_dbfamily(),

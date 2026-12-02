@@ -20,11 +20,11 @@
 
 namespace tool_moodleload\external;
 
-use external_api;
-use external_function_parameters;
-use external_multiple_structure;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
 
 /**
  * Publishes the parameter definitions of web service functions, so that MoodleLoad can propose an adaptive form
@@ -76,7 +76,7 @@ class wsdoc_api extends external_api {
         foreach (array_slice(array_unique($params['names']), 0, self::MAXFUNCTIONS) as $name) {
             $entry = ['name' => $name, 'found' => 0, 'description' => '', 'definition' => ''];
             try {
-                $info = \core_external\external_api::external_function_info($name, IGNORE_MISSING);
+                $info = external_api::external_function_info($name, IGNORE_MISSING);
                 if ($info && !empty($info->parameters_desc)) {
                     $entry['found'] = 1;
                     $entry['description'] = (string)($info->description ?? '');
@@ -107,7 +107,7 @@ class wsdoc_api extends external_api {
 
     /**
      * Converts an external description into a plain tree.
-     * @param \core_external\external_description $desc
+     * @param external_description $desc
      * @param int $depth
      * @return array
      */

@@ -24,11 +24,14 @@
 
 namespace tool_moodleload\event;
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 /**
  * Logged at each environment snapshot sent through tool_moodleload_get_environment. other : categories.
  */
 class environment_shared extends \core\event\base {
-
     /**
      * Init method.
      */

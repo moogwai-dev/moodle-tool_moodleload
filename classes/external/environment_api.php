@@ -28,10 +28,10 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once("{$CFG->libdir}/externallib.php");
 
-use external_api;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 use context_system;
 use tool_moodleload\environment;
 
@@ -39,7 +39,6 @@ use tool_moodleload\environment;
  * Returns the environment snapshot, limited to the categories the administrator shares (none by default).
  */
 class environment_api extends external_api {
-
     /**
      * Parameters.
      * @return external_function_parameters
