@@ -153,6 +153,30 @@ if ($hassiteconfig) {
         ));
     }
 
+    // Profiling runs shared with MoodleLoad (both disabled by default, the call graphs need the runs list).
+    $settings->add(new admin_setting_heading(
+        'tool_moodleload/profilingshareheading',
+        new lang_string('profilingshareheading', 'tool_moodleload'),
+        new lang_string(
+            'profilingshareheading_desc',
+            'tool_moodleload',
+            (new moodle_url('/admin/settings.php', ['section' => 'profiling']))->out(false)
+        )
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'tool_moodleload/profilingshare',
+        new lang_string('profilingshare', 'tool_moodleload'),
+        new lang_string('profilingshare_desc', 'tool_moodleload'),
+        0
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'tool_moodleload/profilingsharedata',
+        new lang_string('profilingsharedata', 'tool_moodleload'),
+        new lang_string('profilingsharedata_desc', 'tool_moodleload'),
+        0
+    ));
+    $settings->hide_if('tool_moodleload/profilingsharedata', 'tool_moodleload/profilingshare');
+
     // Register the settings page in the admin tree.
     $ADMIN->add('tools', $settings);
 

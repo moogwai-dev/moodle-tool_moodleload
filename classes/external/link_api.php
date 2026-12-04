@@ -35,7 +35,8 @@ namespace tool_moodleload\external;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once("{$CFG->libdir}/externallib.php");
+// Moodle 4.1 : aliases of the core_external classes (loads lib/externallib.php).
+require_once(__DIR__.'/../../externallib_compat.php');
 
 use core_external\external_api;
 use core_external\external_function_parameters;

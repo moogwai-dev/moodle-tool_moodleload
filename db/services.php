@@ -86,6 +86,30 @@ $functions = [
         'capabilities'  => 'tool/moodleload:readmetrics',
     ],
 
+    // Profiling status : availability and activation of the profiling extensions, sharing levels. Always answered.
+    'tool_moodleload_get_profiling_status' => [
+        'classname'     => 'tool_moodleload\\external\\profiling_api',
+        'methodname'    => 'get_profiling_status',
+        'description'   => 'Whether a profiling extension is loaded and enabled, and what the administrator shares '.
+            'of the profiling runs.',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:readmetrics',
+    ],
+
+    // Profiling runs of a time range, only if the administrator shares them (disabled by default).
+    'tool_moodleload_get_profiling_runs' => [
+        'classname'     => 'tool_moodleload\\external\\profiling_api',
+        'methodname'    => 'get_profiling_runs',
+        'description'   => 'Profiling runs of a time range (totals, optional call graphs), only if the '.
+            'administrator shares them, for the analysis of load tests.',
+        'type'          => 'read',
+        'loginrequired' => true,
+        'ajax'          => false,
+        'capabilities'  => 'tool/moodleload:readmetrics',
+    ],
+
     'app_moodleload_commit' => [
         'classname'     => 'tool_moodleload\\external\\setup_api',
         'methodname'    => 'commit',
@@ -170,6 +194,8 @@ $services = [
             'tool_moodleload_get_metrics',
             'tool_moodleload_authorize_load',
             'tool_moodleload_get_environment',
+            'tool_moodleload_get_profiling_status',
+            'tool_moodleload_get_profiling_runs',
             'app_moodleload_commit',
             'app_moodleload_restore_course',
             'app_moodleload_bulk_create_install_users',

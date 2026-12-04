@@ -128,15 +128,15 @@ fill the optional HTTP user / password / method settings : they are sent with ev
 
 ## Changes
 
-4.5.002 - 2026-10-13
+X.X.002 - 2026-10-13
 Adds the engine / injectors status view (view.php, classes/client.php, classes/output/status_page.php,
 templates/status.mustache), the front URL, token and timeout settings, and the strings (en, fr).
 
-4.5.003 - 2026-10-13
+X.X.003 - 2026-10-13
 Adds the display of the jobs of the token owner (app_moodleload_get_my_jobs) in the status view : counters, target
 sites, and the scheduled jobs as a tree (children under their parent), independent from the engine status call.
 
-4.5.004 - 2026-10-13
+X.X.004 - 2026-10-13
 Adds an optional HTTP authentication (user, password, basic / digest / any) sent with the web service calls, for front
 ends protected by a web server authentication (preproductions), with a dedicated message on HTTP 401. Moves the status
 view link to Site administration > Development, with a more explicit label naming the MoodleLoad load tester.
@@ -152,7 +152,7 @@ app_moodleload_get_my_jobs now receives the wwwroot parameter it requires (the w
 status, a web service error envelope in the body is reported as such, otherwise the response details are given as debug
 info (developer debug mode).
 
-4.5.005 - 2026-10-13
+X.X.005 - 2026-10-13
 Adds a link to the MoodleLoad test platform at the bottom of the status view (login.php). When followed, the plugin
 asks the front end for a one time login url (app_moodleload_get_site_login_url, Moodle Load Monitoring API) and
 redirects the browser to it : the user lands on the platform logged in with the account of the owner of the site
@@ -163,7 +163,7 @@ The browser url is built on the front end url setting (tool_moodleload/frontendu
 end (field ticket, or extracted from loginurl for older front ends) : the url computed by the front end may carry
 another host. The ticket target page is site relative (/app/moodleload/sites.php) on the front end side.
 
-4.5.006 - 2026-10-20
+X.X.006 - 2026-10-20
 Rewrites the host metrics dashboard (index.php) following Moodle coding guidelines : no more HTML nor script in the
 page. The page only does the access control and the page setup ; the data is prepared by
 \tool_moodleload\output\dashboard_page, the markup lives in the templates tool_moodleload/dashboard and
@@ -177,7 +177,7 @@ Code style (Moodle phpcs standard) : variables and member variables no longer co
 property \tool_moodleload\metrics::$last_error is now $lasterror ; inline comments follow the capital letter / single
 space rules and multi line comments use the block syntax. Web service parameter and return names are unchanged.
 
-4.5.007 - 2026-10-22
+X.X.007 - 2026-10-22
 Install sequence : the plugin now provisions the account used by the MoodleLoad engine (class
 \tool_moodleload\local\provisioning, called by db/install.php, replayed by db/upgrade.php on sites installed before,
 and by the install recovery). In order :
@@ -197,11 +197,11 @@ and by the install recovery). In order :
 Web services and the REST protocol still have to be enabled on the site (Site administration > Server > Web services).
 Upgrade needed. New strings (en, fr) : wsrolename, wsroledescription, initialtokenname.
 
-4.5.008 - 2026-10-22
+X.X.008 - 2026-10-22
 The Moodle Load Monitor service now allows file uploads (uploadfiles = 1, webservice/upload.php). The service
 definition changed : upgrade needed. Downloads stay disabled.
 
-4.5.009 - 2026-10-22
+X.X.009 - 2026-10-22
 Load test material. The install creates the category "Load Tests" (fr : "Tests de charge") at the top level, named
 after the site language (moodleloadcategoryname). It is removed at uninstall when empty.
 New web service functions in classes/external/setup_api.php, on the Moodle Load Monitor service, capability
@@ -218,7 +218,7 @@ tool/moodleload:setuptests (manager archetype) :
   password of existing users untouched.
 Upgrade needed.
 
-4.5.010 - 2026-10-22
+X.X.010 - 2026-10-22
 app_moodleload_restore_course : the category is optional (categoryid 0 or absent) and defaults to the category of the
 load tests (recorded at install, or found by its name in the site language).
 app_moodleload_bulk_create_install_users : enrolment columns, for n from 1 to 4 :
@@ -230,7 +230,7 @@ The user is enrolled in each course with the role, and added to the group. When 
 the method, a default instance is added. A failing enrolment is reported with its line and does not stop the others ;
 the user of the row is still created or updated. The result gives the number of enrolments made (enrolled).
 
-4.5.011 - 2026-10-25
+X.X.011 - 2026-10-25
 New web service function app_moodleload_get_course_ids(courseid, prefix), on the Moodle Load Monitor service, capability
 tool/moodleload:setuptests. Returns the flat list of the objects of a (restored) course that carry an idnumber starting
 with the prefix (default `mtd_`, empty prefix for every non empty idnumber) : the course, the activities, the groups and
@@ -238,25 +238,35 @@ the groupings, each with type, idnumber, id, contextid (course and modules), nam
 several objects are listed in `duplicates`. The ids are new at each restore : read them again after each restoration.
 Course sections have no idnumber in Moodle and are not published. Upgrade needed.
 
-4.5.0018 - 2026-11-19
+X.X.0018 - 2026-11-19
 get_course_ids() now also returns `instanceid` for the modules carrying a prefixed idnumber (mdt_) : the id of the
 module instance in its own table (forum.id, quiz.id...), needed by some web services. 0 for the other objects.
 
-4.5.0019 - 2026-11-23
+X.X.0019 - 2026-11-23
 restore_course() keeps the idnumber of the course : the course is created empty before the restore, and the idnumber
 of course/course.xml was not applied. It is now set after the restore, unless another course already carries it.
 
-4.5.0020 - 2026-11-23
+X.X.0020 - 2026-11-23
 get_course_ids() now also returns `shortname` for the course object (empty for the other objects).
 
-4.5.0021 - 2026-11-23
+X.X.0021 - 2026-11-23
 reset_courses() loads course/lib.php : the reset of the activities failed with "Call to undefined function
 course_module_bulk_update_calendar_events()" when the function was called by a web service.
 
-4.5.0022 - 2026-12-01
+X.X.0022 - 2026-12-01
 Cluster nodes and page probe. get_metrics (and the versions category of the environment) now returns `nodeid`, a stable
 salted hash of the host name, so that MoodleLoad can attribute each metrics sample to the node of a cluster that served
 it. New shared category "pageprobe" (setting envshare_pageprobe, disabled by default): on the requests of the injectors
 only (X-Moodleload-Probe request header), the response gets X-Moodleload-Node, X-Moodleload-Mem (peak memory, bytes),
 X-Moodleload-Time (PHP time, ms) and X-Moodleload-Db (database queries). The page is buffered to add the last three
 headers at its end (core\hook\after_config, legacy callback for Moodle 4.3). Version bump to register the hook.
+
+X.X.0024 - 2026-12-04
+Adds the Spanish (es) and German (de) translations of the language strings.
+
+X.X.0025 - 2026-12-04
+Profiling runs of a load test attributed to their step. The core identifies a profiling run by its script and its time
+only; the MoodleLoad injectors now send a tag in the X-Moodleload-Probe request header (shot, step, hashed simulated user)
+and it is copied to the comment of the run (callback store_profiling_data), only when the profiling runs are shared.
+get_profiling_runs: new optional filters tagprefix and runids. get_profiling_status: new field tagged. Version bump to
+register the callback.

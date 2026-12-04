@@ -53,5 +53,11 @@ function xmldb_tool_moodleload_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111300, 'tool', 'moodleload');
     }
 
+    if ($oldversion < 2026120300) {
+        // The profiling web services (tool_moodleload_get_profiling_status, _get_profiling_runs) come with this version.
+        \tool_moodleload\local\provisioning::install();
+        upgrade_plugin_savepoint(true, 2026120300, 'tool', 'moodleload');
+    }
+
     return true;
 }
