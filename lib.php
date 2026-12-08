@@ -29,3 +29,11 @@
 function tool_moodleload_after_config() {
     \tool_moodleload\local\node::start_probe();
 }
+
+/**
+ * Callback of the core profiling, called when a run has been stored : tags the run with the tag of its request.
+ * @param stdClass $run the profiling record, with its raw data
+ */
+function tool_moodleload_store_profiling_data($run) {
+    \tool_moodleload\profiling::tag_run((string) ($run->runid ?? ''));
+}
